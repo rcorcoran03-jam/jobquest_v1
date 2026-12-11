@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.15.0 (activity backfill)                  ║
+║  JOBQUEST — Starter Edition  ·  v1.16.0 (weekly brief cells + deck)          ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,52 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_16_0 The weekly update is written in panels now, not one block, and can  ║
+║          print as a slide instead of a document. Five cells (opening,        ║
+║          applications, network, watchlist, opportunity), each with its own   ║
+║          Draft button except watchlist, which has no source in the tracker   ║
+║          and is his to write. Drafting a cell narrows wkFactsForAI to that   ║
+║          cell's facts: handed the whole set and asked for two sentences on   ║
+║          networking, the model reached for the application numbers, which    ║
+║          are the loudest thing in the payload. Watchlist rides along as      ║
+║          standingCommitments with a rule that they are underway and did not  ║
+║          happen in the period, so a certification in progress is never       ║
+║          written up as an achievement of the week.                           ║
+║          The prose is now PERSISTED. It lived in state.wkNarrative, which    ║
+║          was never in save() and never on the profile, so a reload threw the ║
+║          draft away while the hand-added events beside it survived. It now   ║
+║          sits on the profile as wkBriefs, keyed by ISO week, through the     ║
+║          same debounced working copy wkManual uses, capped at 26 weeks.      ║
+║          Watchlist carries into the next week because a commitment is not an ║
+║          event and does not expire by date the way wkManual entries do. The  ║
+║          working copy is only trusted once touched: rendering a week creates ║
+║          one, so paging back through October used to leave a blank behind on ║
+║          every week passed, and the carry-forward then found nothing.        ║
+║          wkStats(days, endYmd) lets the period end on a past date, so Earlier║
+║          and Later recompute every figure as of that week and an archived    ║
+║          brief is never shown beside this morning's numbers.                 ║
+║          wkSections() is shared by both renderers rather than copied, so the ║
+║          document and the deck cannot drift about what happened. Deck cells  ║
+║          dedupe: Advanced and New leads both carry a role saved and then     ║
+║          moved in the same period, and in a four-row panel that reads as a   ║
+║          mistake. The document still lists every section in full.            ║
+║          Deck CSS is scoped: wkDeckCss(root) takes '#wk-paper' for the       ║
+║          preview and '' for the download. Injecting bare body, h1 and li     ║
+║          rules into the live page restyles every pane behind the preview.    ║
+║          WK_DOC_CSS still does this and is left alone for now; opening the   ║
+║          document preview turns the app's page background white.             ║
+║          Copy for slides puts the brief on the clipboard as tab-indented     ║
+║          outline text. A generated .pptx would carry its own fonts and boxes ║
+║          into whatever template it landed in and then need restyling;        ║
+║          PowerPoint's Outline view does the reverse, building slides from the║
+║          destination template's own title and body placeholders, so the      ║
+║          design comes from the template. Column 0 is a slide title, one tab  ║
+║          is a bullet. A panel with neither prose nor rows gets no slide.     ║
+║          Clipboard API with an execCommand fallback, because a fork opened   ║
+║          straight off the filesystem has no secure context and the copy      ║
+║          landing is the entire point of the button.                          ║
+║          Version: the meta tag said 1.5.3 while APP_VERSION, which drives    ║
+║          the badge people actually see, said 1.15.0. Aligned both on 1.16.0. ║
 ║  v1_5_3  Replace a token without risking data, and stop a reconnect          ║
 ║          overwriting newer local data. Regenerating a PAT on GitHub issues a ║
 ║          new value and kills the old one, so fixing a missing scope by       ║
@@ -568,9 +614,9 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.5.3">
-<meta name="jq-base" content="38">
-<meta name="jq-date" content="2026-11-23">
+<meta name="jq-version" content="1.16.0">
+<meta name="jq-base" content="39">
+<meta name="jq-date" content="2026-12-07">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest — Job Search OS</title>
 
@@ -1182,7 +1228,13 @@ const EMPTY_PROFILE = {
   // role in particular. Each carries a date and a kind so it behaves like any
   // other event: it files into the right section and leaves the window on its
   // own instead of piling up. {id,date,kind,text}
-  wkManual:[]
+  wkManual:[],
+  // v1_16_0 — the written half of the weekly update, keyed by ISO week:
+  // {opening,applications,network,watchlist,opportunity,updatedAt}. Before
+  // this it lived in state.wkNarrative and was never persisted anywhere, so a
+  // reload threw the draft away while the hand-added events beside it
+  // survived. Capped at WK_BRIEF_KEEP weeks to stay off the Gist payload.
+  wkBriefs:{}
 };
 
 // Defaults for the board search. A profile saved before v1_4_2 has null for
@@ -1382,7 +1434,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.16.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -1424,7 +1476,12 @@ let state = {
   bdCursor: null,       // index into bdVisible() for j/k navigation
   nsOpen: false,        // Pipeline lens panel (negative space)
   bdWildOpen: false, bdWilding: false,   // wildcard pass over rule-rejected jobs
-  wkOpen: false, wkDays: 7, wkNarrative: '', wkLoading: false, wkPublished: false,
+  wkOpen: false, wkDays: 7, wkNarrative: '', wkLoading: '', wkPublished: false,
+  // v1_16_0 — wkLoading now holds the cell key being drafted rather than a
+  // boolean, so one cell can spin without greying out the rest. wkOffset is
+  // weeks back from today (0 = current). wkBriefDrafts is the working copy of
+  // the prose, keyed by ISO week, saved through a debounce the way wkManual is.
+  wkOffset: 0, wkBriefDrafts: null, wkView: 'doc',
   kbPending: false, kbPendingTimer: null, kbHelp: false,
   tasks: JSON.parse(localStorage.getItem('tasks')||'null') || [
     {id:1,  text:'Fill in your profile (Sync tab → Edit profile)',     done:false, cat:'today',   due:'', priority:'high'},
@@ -5656,8 +5713,14 @@ function wkTransitions(app) {
 
 function wkLastActivity(app) { return lastActivityISO(app); }
 
-function wkStats(days) {
-  const start = wkShift(days), end = wkToday();
+function wkStats(days, endYmd) {
+  // v1_16_0 — the period no longer has to end today. Navigating back through
+  // stored briefs recomputes every figure as of that week's end, so archived
+  // prose is never rendered beside this morning's numbers. Overdue and quiet
+  // counts move with it, which is what you want: they read as of that date.
+  const end = wkDateOnly(endYmd) || wkToday();
+  const start = new Date(new Date(end + 'T12:00:00').getTime() - days*86400000)
+                  .toISOString().slice(0,10);
   const inWin = d => d && String(d).slice(0,10) >= start && String(d).slice(0,10) <= end;
   const apps = state.apps || [], contacts = state.contacts || [];
 
@@ -5765,6 +5828,135 @@ function wkStats(days) {
   };
 }
 
+// ── WEEKLY BRIEF STORE (v1_16_0) ─────────────────────────────────────────────
+// The numbers are computed every time from tracked activity. The prose is not,
+// so it has to be kept. It lives on the profile beside wkManual, which means it
+// rides the same debounced Gist sync and follows you to another device.
+//
+// Keyed by ISO week of the period END. With the 14d and 30d ranges the key is
+// still the week the period closes in, which is predictable and keeps one
+// brief per week no matter which range was on screen when it was written.
+
+const WK_CELLS = ['opening','applications','network','watchlist','opportunity'];
+const WK_BRIEF_KEEP = 26;   // weeks of prose retained on the profile
+
+const wkEmptyBrief = () => ({ opening:'', applications:'', network:'', watchlist:'', opportunity:'', updatedAt:'' });
+
+// ISO-8601 week. Thursday decides the year, so the last days of December can
+// legitimately key to W01 of the next year and the first of January to W52 of
+// the last. Zero-padded, so plain string comparison orders them correctly.
+function wkWeekKey(ymd) {
+  const base = wkDateOnly(ymd) || wkToday();
+  const d = new Date(base + 'T12:00:00');
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((t - yearStart) / 86400000 + 1) / 7);
+  return t.getUTCFullYear() + '-W' + String(week).padStart(2,'0');
+}
+const wkWeekNo = (key) => String(key || '').split('-W')[1] || '';
+
+// The end of the period on screen. Offset counts weeks back from today.
+function wkPeriodEnd() { return state.wkOffset ? wkShift(state.wkOffset * 7) : wkToday(); }
+function wkCurrentKey() { return wkWeekKey(wkPeriodEnd()); }
+
+function wkBriefsAll() {
+  const b = (getProfile() || {}).wkBriefs;
+  return (b && typeof b === 'object' && !Array.isArray(b)) ? b : {};
+}
+
+// Watchlist is the one cell with no source in wkStats, and it is not an event:
+// a certification underway or a conference next month stays true until it is
+// done. Everything else starts a week empty; this carries over from the most
+// recent brief that has one.
+function wkCarryWatchlist(currentKey) {
+  const all = wkBriefsAll();
+  const prior = Object.keys(all).filter(k => k < currentKey).sort();
+  for (let i = prior.length - 1; i >= 0; i--) {
+    const w = String((all[prior[i]] || {}).watchlist || '').trim();
+    if (w) return w;
+  }
+  return '';
+}
+
+// Edits go to a working copy, so typing never re-serialises the whole profile
+// or moves the caret. Same shape as wkManualList().
+function wkBriefDraft() {
+  const key = wkCurrentKey();
+  if (!state.wkBriefDrafts) state.wkBriefDrafts = {};
+  // A cached copy counts only once it has been written to. Rendering a week
+  // creates one, so simply paging back through October would otherwise leave
+  // a blank behind on every week passed: write the watchlist on an earlier
+  // week, walk forward, and each week between would still show empty because
+  // its stale blank was cached before there was anything to carry. _touched
+  // rather than "is it empty" so clearing a cell by hand stays cleared
+  // instead of having the carry-forward put it back.
+  const cached = state.wkBriefDrafts[key];
+  if (cached && (cached._touched || WK_CELLS.some(c => String(cached[c] || '').trim()))) return cached;
+  {
+    const stored = wkBriefsAll()[key];
+    if (stored) {
+      state.wkBriefDrafts[key] = Object.assign(wkEmptyBrief(), stored);
+    } else {
+      const fresh = wkEmptyBrief();
+      fresh.watchlist = wkCarryWatchlist(key);
+      // Pre-v1_16_0 the opening lived in state.wkNarrative and was never saved.
+      // Nothing survives a reload to migrate, but anything typed in this
+      // session before the upgrade is worth keeping rather than dropping.
+      if (state.wkNarrative && !Object.keys(wkBriefsAll()).length) fresh.opening = state.wkNarrative;
+      state.wkBriefDrafts[key] = fresh;
+    }
+  }
+  return state.wkBriefDrafts[key];
+}
+
+let wkBriefTimer = null;
+function wkBriefSaveSoon() {
+  clearTimeout(wkBriefTimer);
+  wkBriefTimer = setTimeout(() => {
+    const prof = getProfile() || Object.assign({}, EMPTY_PROFILE);
+    const all = Object.assign({}, wkBriefsAll());
+    Object.keys(state.wkBriefDrafts || {}).forEach(k => {
+      const v = state.wkBriefDrafts[k];
+      // An empty brief is not a brief. Writing one for every week that was
+      // merely looked at would fill the profile with blanks.
+      // Rebuilt field by field rather than copied: _touched and anything else
+      // the working copy picks up stays out of the synced payload.
+      const clean = { updatedAt: wkToday() };
+      WK_CELLS.forEach(c => { clean[c] = String(v[c] || ''); });
+      if (WK_CELLS.some(c => clean[c].trim())) all[k] = clean;
+      else delete all[k];
+    });
+    const keep = Object.keys(all).sort().slice(-WK_BRIEF_KEEP);
+    prof.wkBriefs = keep.reduce((o,k) => { o[k] = all[k]; return o; }, {});
+    saveProfile(prof);
+  }, 500);
+}
+
+function wkSetCell(cell, v) {
+  if (WK_CELLS.indexOf(cell) === -1) return;
+  const d = wkBriefDraft();
+  d[cell] = v;
+  d._touched = true;
+  wkBriefSaveSoon();
+}
+// Fires on blur, not per keystroke, so re-rendering here cannot move the caret.
+// Only matters once a preview is on screen and would otherwise go stale.
+function wkCellCommit(cell, v) {
+  wkSetCell(cell, v);
+  if (state.wkPublished) render('board');
+}
+
+function wkNav(delta) {
+  const next = state.wkOffset + delta;
+  if (next < 0 || next > 104) return;     // no future, and two years is plenty of past
+  state.wkOffset = next;
+  state.wkPublished = false;
+  render('board');
+}
+function wkSetView(v) { state.wkView = (v === 'deck') ? 'deck' : 'doc'; render('board'); }
+
 // Compact facts for the model. Names and stages only, no notes or JD text.
 //
 // Two things here are defensive, both learned the hard way.
@@ -5780,10 +5972,20 @@ function wkStats(days) {
 // seven-day period reasonably wrote "submitted 58 applications" — 58 is how
 // many are in flight, not how many went out. The two kinds of number now sit
 // in separate objects that say what they are.
-function wkFactsForAI(s) {
+//
+// Third, v1_16_0 narrows the facts to one cell when a single cell is being
+// drafted. A model handed the whole set and asked for two sentences about
+// networking reaches for the application numbers, because they are the
+// loudest thing in the payload.
+function wkFactsForAI(s, cell) {
   const t = s.totals;
   const lst = (arr, n, fmt) => ({ total: arr.length, showing: Math.min(n, arr.length), items: arr.slice(0, n).map(fmt) });
-  return JSON.stringify({
+  // The watchlist cell is the candidate's own standing list: things underway
+  // or coming up that the tracker has no record of and that do not belong to
+  // any one period. Handed over separately from both the pipeline counts and
+  // the period events, because it is neither.
+  const standing = String((wkBriefDraft() || {}).watchlist || '').trim();
+  const f = {
     period: `${s.start} to ${s.end}`,
     pipelineRightNow_notActionsTakenThisPeriod: {
       activeRoles: t.active, atAppliedOrBeyond: t.applied,
@@ -5811,35 +6013,101 @@ function wkFactsForAI(s) {
       networking:   s.man.network.map(m=>m.text),
       other:        s.man.note.map(m=>m.text),
     },
-  });
+  };
+  if (standing) f.standingCommitments = standing;
+
+  if (!cell || cell === 'opening') return JSON.stringify(f);
+
+  const slim = { period: f.period };
+  if (f.standingCommitments) slim.standingCommitments = f.standingCommitments;
+  const p = f.pipelineRightNow_notActionsTakenThisPeriod;
+  const h = f.happenedDuringThisPeriod;
+
+  if (cell === 'applications') {
+    slim.pipelineRightNow_notActionsTakenThisPeriod =
+      { activeRoles:p.activeRoles, atAppliedOrBeyond:p.atAppliedOrBeyond, totalTracked:p.totalTracked };
+    slim.happenedDuringThisPeriod =
+      { newLeadsAdded:h.newLeadsAdded, stagesAdvanced:h.stagesAdvanced, rolesClosed:h.rolesClosed, rolesReopened:h.rolesReopened };
+    slim.advanced = f.advanced; slim.closed = f.closed;
+    slim.newLeads = f.newLeads; slim.resurfaced = f.resurfaced;
+    slim.addedByHand = { advanced:f.addedByHand.advanced, closed:f.addedByHand.closed, newLeads:f.addedByHand.newLeads };
+  } else if (cell === 'network') {
+    slim.pipelineRightNow_notActionsTakenThisPeriod = { contactsInNetwork:p.contactsInNetwork };
+    slim.happenedDuringThisPeriod = { contactsReachedOut:h.contactsReachedOut };
+    slim.overdueFollowUps = s.totals.overdue;
+    slim.contactsTouched = f.contactsTouched; slim.followUpsDue = f.followUpsDue;
+    slim.addedByHand = { networking:f.addedByHand.networking };
+  } else if (cell === 'opportunity') {
+    slim.pipelineRightNow_notActionsTakenThisPeriod =
+      { activeRoles:p.activeRoles, interviewing:p.interviewing, offers:p.offers };
+    slim.hotToFollow = f.hotToFollow;
+    slim.followUpsDue = f.followUpsDue;
+    slim.addedByHand = { other:f.addedByHand.other };
+  }
+  return JSON.stringify(slim);
 }
 
-async function wkGenerateNarrative() {
-  const s = wkStats(state.wkDays);
-  state.wkLoading = true; render('board');
-  const prof = getProfile() || {};
-  const prompt = `Write the opening summary of a weekly job-search status update, for ${prof.name || 'the candidate'}.
-
-FACTS (the only source of truth — never state a number or a company that is not here):
-${wkFactsForAI(s)}
-
-How to read those facts, and these rules override anything the numbers seem to suggest:
+// Rules shared by every cell. They were each earned by a specific misread, so
+// they travel together rather than being retyped per prompt.
+const WK_PROMPT_RULES = `How to read those facts, and these rules override anything the numbers seem to suggest:
 - Everything under pipelineRightNow_notActionsTakenThisPeriod is a standing count of the whole tracker as it is today. It is NOT something that happened in this period. Never write that the candidate applied to, submitted, or did any of those numbers during the period. "58 at applied or beyond" means 58 applications are in flight, not that 58 went out this week.
 - Only the figures under happenedDuringThisPeriod describe what the candidate did in the period.
 - Every list is truncated. Take counts from "total" on each list, never from the number of items you can see. If a list shows 8 items and says total 38, the number is 38.
+- standingCommitments is the candidate's own list of things underway or coming up. They are in progress, not finished, and they did not happen in this period. Never write one up as completed or as an achievement of the week.
 
-Anything under addedByHand was written by the candidate about events the app never recorded. It is fact, it is usually the most significant thing in the period, and it should not be left out just because it has no numbers attached.
+Anything under addedByHand was written by the candidate about events the app never recorded. It is fact, it is usually the most significant thing in the period, and it should not be left out just because it has no numbers attached.`;
 
-Write 2 short paragraphs, 90 words total at most.
-Paragraph 1: what actually moved, named specifically.
-Paragraph 2: where the week was thin, and what the coming week turns on.
-Plain declarative prose. No bullet points, no headings, no em-dashes, no marketing language, no congratulation. If a week was quiet, say so plainly rather than inflating it. Write in the first person.`;
+const WK_PROMPT_VOICE = `Plain declarative prose. No bullet points, no headings, no em-dashes, no marketing language, no congratulation. If the period was quiet, say so plainly rather than inflating it. Write in the first person.`;
+
+// One entry per draftable cell. Watchlist is deliberately absent: it is the
+// candidate's standing list of commitments, and a model has no source for it.
+const WK_CELL_BRIEF = {
+  opening: {
+    label: 'Opening',
+    what:  'the opening summary of a weekly job-search status update',
+    ask:   'Write 2 short paragraphs, 90 words total at most.\nParagraph 1: what actually moved, named specifically.\nParagraph 2: where the period was thin, and what the coming week turns on.',
+  },
+  applications: {
+    label: 'Applications',
+    what:  'the Applications panel of a weekly job-search status update',
+    ask:   'Write 2 to 3 sentences, 45 words at most, covering only the application pipeline: what advanced, what closed, what came in. Name companies. Do not mention networking or contacts.',
+  },
+  network: {
+    label: 'Network',
+    what:  'the Network panel of a weekly job-search status update',
+    ask:   'Write 2 to 3 sentences, 45 words at most, covering only networking: who was reached this period, what is owed, what falls due next. Name people. Do not mention the application pipeline.',
+  },
+  opportunity: {
+    label: 'Opportunity',
+    what:  'the Opportunity panel of a weekly job-search status update',
+    ask:   'Write 2 to 3 sentences, 45 words at most, on where the next move is: which roles are worth pushing on and why, and anything going quiet that needs a nudge. Forward-looking, not a recap.',
+  },
+};
+
+async function wkDraftCell(cell) {
+  const spec = WK_CELL_BRIEF[cell];
+  if (!spec || state.wkLoading) return;
+  const s = wkStats(state.wkDays, wkPeriodEnd());
+  state.wkLoading = cell; render('board');
+  const prof = getProfile() || {};
+  const prompt = `Write ${spec.what}, for ${prof.name || 'the candidate'}.
+
+FACTS (the only source of truth, never state a number or a company that is not here):
+${wkFactsForAI(s, cell)}
+
+${WK_PROMPT_RULES}
+
+${spec.ask}
+${WK_PROMPT_VOICE}`;
 
   const text = await claudeStream(prompt, null, { onError: (m)=>showToast(m) });
-  state.wkLoading = false;
-  if (text) state.wkNarrative = text.trim();
+  state.wkLoading = '';
+  if (text) wkSetCell(cell, text.trim());
   render('board');
 }
+
+// Kept so the old entry point still works; the opening is just one cell now.
+async function wkGenerateNarrative() { return wkDraftCell('opening'); }
 
 
 
@@ -5888,6 +6156,8 @@ const WK_DOC_CSS = `
   td{padding:4px 6px 4px 0;border-bottom:1px solid #eef1f4;vertical-align:top}
   td.n{text-align:right;white-space:nowrap;color:var(--mid)}
   .why{color:var(--mid);font-size:10.5px}
+  /* Per-section prose, set apart from the computed list under it. */
+  .lead{font-size:11.5px;line-height:1.55;color:var(--mid);margin:0 0 5px}
   .none{color:var(--soft);font-size:11.5px;font-style:italic;padding:2px 0}
   .foot{margin-top:16px;padding-top:7px;border-top:1px solid var(--line);
         font-size:9.5px;color:var(--soft);display:flex;justify-content:space-between;gap:10px}
@@ -5904,10 +6174,11 @@ function wkList(items, cls) {
 
 // Caps per section keep the document inside two pages; the counts in the
 // headings still tell you the real total.
-function wkDocBody(s, narrative) {
-  const prof = getProfile() || {};
+// v1_16_0 — the document and the deck render the same period from the same
+// shaping. Pulled out of wkDocBody rather than copied into the deck, so a fix
+// to how an entry reads lands in both and the two can never drift.
+function wkSections(s) {
   const cap = (arr, n) => arr.slice(0, n);
-  const more = (arr, n) => arr.length > n ? ` <span class="dt">+${arr.length-n} more</span>` : '';
 
   // Hand-added entries sit alongside tracked ones in the same section. They
   // read as one list because they are one list: both are things that happened.
@@ -5920,6 +6191,22 @@ function wkDocBody(s, narrative) {
   const tc  = [...cap(s.touched,5).map(c=>({co:c.name, de:`${c.company}${c.rel?' · '+c.rel:''}`, dt:wkPretty(c.last)})), ...hand(s.man.network)];
   const up  = cap(s.upcoming,4).map(c=>({co:c.name, de:`${c.company}${c.nextType?' · '+c.nextType:''}`, dt:wkPretty(c.next)}));
   const alsoList = hand(s.man.note);
+  return { fwd, bad, nw, re_, tc, up, alsoList };
+}
+
+// Prose written by hand or drafted, split on blank lines. Empty renders as
+// nothing at all rather than a placeholder, so an unused cell stays quiet.
+function wkProse(v, cls) {
+  const t = String(v || '').trim();
+  if (!t) return '';
+  return t.split(/\n{2,}/).map(p => `<p${cls?` class="${cls}"`:''}>${esc(p)}</p>`).join('');
+}
+
+function wkDocBody(s, brief) {
+  const prof = getProfile() || {};
+  const b = brief || {};
+  const more = (arr, n) => arr.length > n ? ` <span class="dt">+${arr.length-n} more</span>` : '';
+  const { fwd, bad, nw, re_, tc, up, alsoList } = wkSections(s);
 
   const hotRows = s.hot.length ? s.hot.map(h=>`
       <tr><td><strong>${esc(h.app.company)}</strong><br><span class="why">${esc(h.app.role)}</span></td>
@@ -5928,9 +6215,8 @@ function wkDocBody(s, narrative) {
           <td class="n">${h.quiet<99?h.quiet+'d':'—'}</td></tr>`).join('')
     : '<tr><td colspan="4" class="none">No active roles.</td></tr>';
 
-  const narrHtml = String(narrative||'').trim()
-    ? String(narrative).trim().split(/\n{2,}/).map(p=>`<p>${esc(p)}</p>`).join('')
-    : '<p class="none">No summary written.</p>';
+  const narrHtml = wkProse(b.opening) || '<p class="none">No summary written.</p>';
+  const lead = v => wkProse(v, 'lead');
 
   return `
   <div class="wrap">
@@ -5947,6 +6233,7 @@ function wkDocBody(s, narrative) {
 
     <div class="narr">${narrHtml}</div>
 
+    ${lead(b.applications)}
     <h2>Advanced (${s.movedForward.length + s.man.forward.length})</h2>${wkList(fwd,'fwd')}${more(s.movedForward,6)}
     <h2>Closed (${s.stumbled.length + s.man.stumbled.length})</h2>${wkList(bad,'bad')}${more(s.stumbled,4)}
 
@@ -5955,6 +6242,7 @@ function wkDocBody(s, narrative) {
       <div><h2>Reopened (${s.resurfaced.length})</h2>${wkList(re_)}${more(s.resurfaced,4)}</div>
     </div>
 
+    ${lead(b.network)}
     <div class="cols">
       <div><h2>Outreach (${s.touched.length + s.man.network.length})</h2>${wkList(tc)}${more(s.touched,5)}</div>
       <div><h2>Follow-ups due (${s.upcoming.length}${s.totals.overdue?`, ${s.totals.overdue} overdue`:''})</h2>${wkList(up)}</div>
@@ -5962,6 +6250,9 @@ function wkDocBody(s, narrative) {
 
     ${alsoList.length ? `<h2>Also this period (${alsoList.length})</h2>${wkList(alsoList)}` : ''}
 
+    ${String(b.watchlist||'').trim() ? `<h2>On the agenda</h2>${wkProse(b.watchlist)}` : ''}
+
+    ${lead(b.opportunity)}
     <h2>Hot to follow</h2>
     <table><thead><tr><th>Role</th><th>Stage</th><th>Why</th><th class="n">Quiet</th></tr></thead>
       <tbody>${hotRows}</tbody></table>
@@ -5973,17 +6264,246 @@ function wkDocBody(s, narrative) {
   </div>`;
 }
 
-function wkDocHtml(s, narrative) {
+// ── DECK (v1_16_0) ───────────────────────────────────────────────────────────
+// The same period as the document, laid out as one landscape slide: four
+// panels you can put on a screen. Light on purpose for the same reason the
+// document is, and it shares wkSections() so the two can never disagree about
+// what happened.
+
+// The preview is injected into the live app, so bare body / h1 / li rules
+// would restyle every other pane behind it. The export is a standalone file
+// and needs them bare. One set of rules, written once, scoped on the way to
+// the screen: pass '#wk-paper' for the preview, '' for the download. @page
+// stays unscoped either way, because it sets the sheet rather than an element
+// and printing is the one thing that has to reach out of the container.
+function wkDeckCss(root) {
+  const p = root ? root + ' ' : '';
+  const b = root || 'body';
+  return `
+  ${b}{--paper:#F4F2EA;--ink:#16303F;--mid:#4A5A6B;--soft:#7B8A99;--rule:#D8DEE5;--accent:#2E6E6E;
+     margin:0;background:var(--paper);color:var(--ink);
+     font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+     -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  ${p}*{box-sizing:border-box}
+  ${p}.slide{background:var(--paper);border:1px solid var(--rule);border-top:7px solid var(--accent);
+     padding:0 0 26px;max-width:10in;margin:0 auto}
+  ${p}.pad{padding:0 40px}
+  ${p}.eyebrow{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding-top:19px;
+     font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+  ${p}.eyebrow .sep{color:var(--soft);font-weight:400;padding:0 5px}
+  ${p}.eyebrow .site{color:var(--soft);white-space:nowrap}
+  ${p}.head{display:flex;justify-content:space-between;align-items:flex-end;gap:22px;margin:9px 0 18px}
+  ${p}.head h1{font-size:33px;line-height:1.04;letter-spacing:-.022em;margin:0;font-weight:700;color:var(--ink)}
+  ${p}.weekof{font-size:13.5px;color:var(--mid);white-space:nowrap}
+  ${p}.weekof b{font-weight:600;color:var(--ink);border-bottom:1px solid var(--soft);padding:0 12px 1px;margin-left:4px}
+  ${p}.lede{font-size:12px;line-height:1.6;color:var(--mid);margin:0 0 16px;max-width:7.4in}
+  ${p}.lede p{margin:0 0 6px}
+  ${p}.grid{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+  ${p}.cell{background:#fff;border:1px solid var(--rule);border-left:5px solid var(--accent);
+     padding:17px 19px 15px;min-height:1.75in;box-shadow:1px 1px 0 rgba(0,0,0,0.05);break-inside:avoid}
+  ${p}.cell h2{font-size:17px;margin:0 0 2px;letter-spacing:-.012em;font-weight:700;color:var(--ink)}
+  ${p}.cell .sub{font-size:10.5px;color:var(--soft);margin:0 0 9px}
+  ${p}.cell hr{border:0;border-top:1px solid var(--rule);margin:0 0 10px}
+  ${p}.cell p{margin:0 0 7px;font-size:12px;line-height:1.55;color:var(--ink)}
+  ${p}.cell ul{margin:0;padding:0;list-style:none}
+  ${p}.cell li{font-size:11px;color:var(--mid);padding:2px 0;display:grid;
+     grid-template-columns:1fr auto;gap:0 9px;align-items:baseline}
+  ${p}.cell li b{color:var(--ink);font-weight:600}
+  ${p}.cell li .dt{color:var(--soft);font-size:10px;white-space:nowrap}
+  ${p}.cell .none{font-size:11px;color:var(--soft);font-style:italic}
+  ${p}.foot{display:flex;justify-content:space-between;gap:12px;margin-top:20px;
+     font-size:9.5px;color:var(--soft);letter-spacing:.05em}
+  ${p}.foot .wk{font-weight:700;text-transform:uppercase}
+  @page{size:letter landscape;margin:0.4in}
+  @media print{ ${p}.slide{border:none;max-width:none;margin:0} ${p}.pad{padding:0 8px} }
+`;
+}
+
+// Advanced and New leads both carry a role that was saved and then moved in
+// the same period; Outreach and Follow-ups both carry a contact seen and due.
+// Concatenated into one panel that reads as a mistake, so the first mention
+// wins. The document still lists every section in full.
+function wkDedupeRows(items) {
+  const seen = {};
+  return items.filter(i => {
+    const k = (i.co || '') + '|' + String(i.de || '').split(' \u00b7 ')[0];
+    if (seen[k]) return false;
+    seen[k] = 1; return true;
+  });
+}
+
+// The rows behind the Opportunity panel, shared by the deck and the outline.
+function wkHotRows(s) {
+  return s.hot.map(h => ({
+    co: h.app.company,
+    de: h.why.slice(0,2).join(' \u00b7 ') || h.app.stage,
+    dt: h.quiet < 99 ? h.quiet + 'd quiet' : '',
+  }));
+}
+
+function wkDeckBody(s, brief) {
+  const prof = getProfile() || {};
+  const b = brief || {};
+  const { fwd, nw, tc, up } = wkSections(s);
+
+  // Five, to match the row count the .pptx template holds.
+  const rows = (items, n) => (items = wkDedupeRows(items)).length
+    ? `<ul>${items.slice(0, n || 5).map(i =>
+        `<li><span>${i.co?`<b>${esc(i.co)}</b> `:''}${esc(i.de||'')}</span>` +
+        `<span class="dt">${esc(i.dt||'')}</span></li>`).join('')}</ul>`
+    : '';
+
+  const hot = wkHotRows(s);
+
+  const cell = (title, sub, body) => `
+      <div class="cell">
+        <h2>${esc(title)}</h2>
+        <div class="sub">${esc(sub)}</div>
+        <hr>
+        ${body || '<div class="none">Nothing recorded this period.</div>'}
+      </div>`;
+
+  // A bare host reads better in the corner than a full URL, and an unset
+  // portfolio URL should leave the corner empty rather than print "undefined".
+  let site = '';
+  try { if (prof.portfolioUrl) site = new URL(prof.portfolioUrl).hostname.replace(/^www\./,''); }
+  catch (e) { site = String(prof.portfolioUrl || '').replace(/^https?:\/\//,'').replace(/\/.*$/,''); }
+
+  return `
+  <div class="slide">
+    <div class="pad">
+      <div class="eyebrow">
+        <span>JobQuest<span class="sep">/</span>Weekly brief</span>
+        <span class="site">${esc(site || prof.name || '')}</span>
+      </div>
+
+      <div class="head">
+        <h1>Weekly status update</h1>
+        <div class="weekof">Week of:<b>${esc(wkPretty(s.start))}</b></div>
+      </div>
+
+      ${wkProse(b.opening) ? `<div class="lede">${wkProse(b.opening)}</div>` : ''}
+
+      <div class="grid">
+        ${cell('Applications', 'Submitted roles · status changes',
+               wkProse(b.applications) + rows(fwd.concat(nw)))}
+        ${cell('Network', 'Connections · introductions · follow-ups',
+               wkProse(b.network) + rows(tc.concat(up)))}
+        ${cell('Watchlist', 'Standing commitments · what is coming',
+               wkProse(b.watchlist))}
+        ${cell('Opportunity', 'Active leads · interviews · next steps',
+               wkProse(b.opportunity) + rows(hot))}
+      </div>
+
+      <div class="foot">
+        <span>JobQuest${prof.name?` · ${esc(prof.name)}`:''} · ${esc(wkPretty(s.start))} to ${esc(wkPretty(s.end))}</span>
+        <span class="wk">Week ${esc(wkWeekNo(wkWeekKey(s.end)))}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ── EXPORT ───────────────────────────────────────────────────────────────────
+// One switch, used by the on-screen preview, the printer and the download, so
+// what you proof stays byte-for-byte what leaves the app.
+const wkIsDeck    = () => state.wkView === 'deck';
+// root is '#wk-paper' for the on-screen preview and '' for the standalone
+// download. The document's rules predate this and are still global; see the
+// note on wkDocCssLeak below.
+const wkViewCss   = (root) => wkIsDeck() ? wkDeckCss(root) : WK_DOC_CSS;
+const wkViewBody  = (s, brief) => wkIsDeck() ? wkDeckBody(s, brief) : wkDocBody(s, brief);
+
+function wkDocHtml(s, brief) {
+  const title = wkIsDeck() ? 'Weekly Brief' : 'Job Search Update';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Job Search Update · ${esc(wkPretty(s.start))} to ${esc(wkPretty(s.end))}</title>
-<style>${WK_DOC_CSS}</style></head><body>${wkDocBody(s, narrative)}</body></html>`;
+<title>${title} · ${esc(wkPretty(s.start))} to ${esc(wkPretty(s.end))}</title>
+<style>${wkViewCss('')}</style></head><body>${wkViewBody(s, brief)}</body></html>`;
+}
+
+// ── OUTLINE FOR SLIDES (v1_16_0) ─────────────────────────────────────────────
+// A .pptx generated here would carry its own fonts and boxes and then have to
+// be restyled into whatever template it lands in. PowerPoint's Outline view
+// does the opposite: hand it tab-indented text and it builds slides using the
+// destination template's own title and body placeholders, so the design comes
+// from the template rather than from JobQuest. No library, no new origin.
+//
+// Column 0 is a slide title, one tab is a first-level bullet, two is second.
+// Keynote and Google Slides both take the same text through their own outline
+// import, so this is not PowerPoint-only.
+
+function wkOutlineText(s, brief) {
+  const b = brief || {};
+  const prof = getProfile() || {};
+  const sec = wkSections(s);
+  const L = [];
+
+  const put = (depth, text) => {
+    const t = String(text || '').trim();
+    if (t) L.push('\t'.repeat(depth) + t);
+  };
+  // Paragraphs become one bullet each. Soft line breaks inside a paragraph
+  // would start a new bullet, so they collapse to spaces first.
+  const para = (depth, v) => String(v || '').trim().split(/\n{2,}/)
+    .forEach(p => put(depth, p.replace(/\s*\n\s*/g, ' ')));
+  const rows = (depth, items, cap) => wkDedupeRows(items).slice(0, cap || 8)
+    .forEach(i => put(depth, (i.co ? i.co + ': ' : '') + (i.de || '') + (i.dt ? ' (' + i.dt + ')' : '')));
+
+  put(0, 'Weekly status update');
+  put(1, `${wkPretty(s.start)} to ${wkPretty(s.end)} \u00b7 Week ${wkWeekNo(wkWeekKey(s.end))}` +
+         (prof.name ? ` \u00b7 ${prof.name}` : ''));
+  put(1, `Active ${s.totals.active} \u00b7 Applied ${s.totals.applied} \u00b7 Interviewing ${s.totals.interviewing}` +
+         ` \u00b7 New ${s.totals.newLeads} \u00b7 Outreach ${s.totals.touched}`);
+  para(1, b.opening);
+
+  // A panel with neither prose nor rows gets no slide. A deck of empty
+  // headings is worse than a shorter deck.
+  const slide = (title, prose, lists) => {
+    const items = (lists || []).reduce((a, x) => a.concat(x), []);
+    if (!String(prose || '').trim() && !items.length) return;
+    put(0, title);
+    para(1, prose);
+    rows(1, items);
+  };
+
+  slide('Applications', b.applications, [sec.fwd, sec.bad, sec.nw, sec.re_]);
+  slide('Network',      b.network,      [sec.tc, sec.up]);
+  slide('Watchlist',    b.watchlist,    []);
+  slide('Opportunity',  b.opportunity,  [wkHotRows(s)]);
+  slide('Also this period', '',         [sec.alsoList]);
+
+  return L.join('\n');
+}
+
+function wkCopyOutline() {
+  const s = wkStats(state.wkDays, wkPeriodEnd());
+  const text = wkOutlineText(s, wkBriefDraft());
+  const done = () => showToast('Outline copied. In PowerPoint: View \u2192 Outline, then paste.');
+  // The Clipboard API needs a secure context, and a fork opened straight from
+  // the filesystem has none. Landing the copy is the whole point of the
+  // button, so fall back rather than failing silently.
+  const viaTextarea = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:-1000px;left:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    if (ok) done(); else showToast('Could not reach the clipboard here. Download the deck instead.');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, viaTextarea);
+  } else {
+    viaTextarea();
+  }
 }
 
 function wkDownload() {
-  const s = wkStats(state.wkDays);
-  const html = wkDocHtml(s, state.wkNarrative);
-  const name = `job-search-update-${s.end}.html`;
+  const s = wkStats(state.wkDays, wkPeriodEnd());
+  const html = wkDocHtml(s, wkBriefDraft());
+  const name = `job-search-${wkIsDeck()?'brief':'update'}-${s.end}.html`;
   const blob = new Blob([html], {type:'text/html'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -6117,7 +6637,10 @@ function renderWkManual() {
 
 function wkToggle() { state.wkOpen = !state.wkOpen; render('board'); }
 function wkSetDays(d) { state.wkDays = Number(d)||7; state.wkPublished = false; render('board'); }
-function wkSetNarrative(v) { state.wkNarrative = v; }
+
+// Superseded by wkSetCell in v1_16_0. Kept pointing at the opening cell so an
+// older cached page cannot write prose into a field nothing reads any more.
+function wkSetNarrative(v) { wkSetCell('opening', v); }
 function wkPublish() {
   state.wkPublished = true; render('board');
   setTimeout(()=>{ const el=document.getElementById('wk-doc'); if(el) el.scrollIntoView({behavior:'smooth',block:'start'}); }, 80);
@@ -6204,7 +6727,7 @@ function renderCadence() {
 }
 
 function renderWeekly() {
-  const s = wkStats(state.wkDays);
+  const s = wkStats(state.wkDays, wkPeriodEnd());
   const opts = [7,14,30].map(d =>
     `<button class="tag ${state.wkDays===d?'on':''}" onclick="wkSetDays(${d})" style="font-size:10px">${d}d</button>`).join('');
 
@@ -6240,20 +6763,70 @@ function renderWeekly() {
       ])}
     </div>`;
 
+  // Which period is on screen. Earlier walks back a week at a time and
+  // recomputes everything as of that week's end, so a stored brief is never
+  // shown beside numbers from a different week.
+  const periodLabel = state.wkOffset === 0 ? 'this week'
+                    : state.wkOffset === 1 ? 'last week'
+                    : `${state.wkOffset} weeks back`;
+  const weekKey = wkCurrentKey();
+  const isSaved = !!wkBriefsAll()[weekKey];
+  const nav = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;
+                background:rgba(0,0,0,0.20);border:1px solid var(--brd);border-radius:7px;padding:6px 9px;margin-bottom:2px">
+      <button onclick="wkNav(1)" style="font-size:11px;white-space:nowrap">◀ Earlier</button>
+      <div style="text-align:center;min-width:0">
+        <div style="font-size:12px;color:var(--tx);font-weight:600">${esc(wkPretty(s.start))} to ${esc(wkPretty(s.end))}</div>
+        <div style="font-size:9px;color:var(--faint);letter-spacing:.06em;text-transform:uppercase;margin-top:1px">
+          ${esc(weekKey)} · ${periodLabel}${isSaved?' · saved':''}
+        </div>
+      </div>
+      <button onclick="wkNav(-1)" ${state.wkOffset===0?'disabled':''} style="font-size:11px;white-space:nowrap">Later ▶</button>
+    </div>`;
+
+  // One editor per panel of the brief. Watchlist has no Draft button on
+  // purpose: it is the one cell with no source in the tracker.
+  const cellBox = (key, label, hint, ph, rows) => {
+    const b = wkBriefDraft();
+    const draftable = !!WK_CELL_BRIEF[key];
+    const busy = state.wkLoading === key;
+    return `
+      <div style="margin-top:11px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+          <div style="min-width:0">
+            <span style="font-size:11px;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;font-weight:600">${esc(label)}</span>
+            <span style="font-size:10px;color:var(--faint);margin-left:7px">${esc(hint)}</span>
+          </div>
+          ${draftable ? `<button onclick="wkDraftCell('${key}')" ${state.wkLoading?'disabled':''}
+            style="font-size:11px;color:#E8C97A;border-color:var(--amber-dim);background:rgba(201,138,14,0.10)">${busy?'Writing…':'✦ Draft'}</button>` : ''}
+        </div>
+        <textarea id="wk-cell-${key}" rows="${rows}" placeholder="${esc(ph)}"
+          oninput="wkSetCell('${key}',this.value)" onchange="wkCellCommit('${key}',this.value)"
+          style="width:100%;font-size:12px;line-height:1.6">${esc(b[key])}</textarea>
+      </div>`;
+  };
+
   const body = state.wkOpen ? `
+    ${nav}
     ${counts}
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px">
-      ${lbl('Summary — draft it, then edit freely before publishing')}
-      <button onclick="wkGenerateNarrative()" ${state.wkLoading?'disabled':''} style="font-size:11px;color:#E8C97A;border-color:var(--amber-dim);background:rgba(201,138,14,0.10)">${state.wkLoading?'Writing…':'✦ Draft summary'}</button>
+    <div style="font-size:10.5px;color:var(--faint);margin-bottom:2px;line-height:1.5">
+      Every figure here is computed from your tracked activity. Draft writes only the prose, from those same figures.
+      What you write saves as you type and is still here after a reload.
     </div>
-    <textarea id="wk-narr" rows="5" oninput="wkSetNarrative(this.value)" placeholder="Write it yourself, or press Draft summary and edit what comes back."
-      style="width:100%;font-size:12px;line-height:1.6">${esc(state.wkNarrative)}</textarea>
-    <div style="font-size:10.5px;color:var(--faint);margin-top:5px;line-height:1.5">
-      Every figure in the Update is computed from your tracked activity. The draft only writes the prose, from those same figures.
-    </div>
+    ${cellBox('opening','Opening','the period in two paragraphs','Write it yourself, or press Draft and edit what comes back.',5)}
+    ${cellBox('applications','Applications','what advanced, closed, came in','',3)}
+    ${cellBox('network','Network','who was reached, what falls due','',3)}
+    ${cellBox('opportunity','Opportunity','where the next move is','',3)}
+    ${cellBox('watchlist','Watchlist','yours to write · carries into next week',
+              'Big upcoming needs the tracker never sees. A certification underway, a conference, a deadline.',3)}
     ${renderWkManual()}
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">
-      <button onclick="wkPublish()" class="amber" style="font-size:11px;padding:6px 14px;background:var(--jade);border-color:var(--jade)">Publish update</button>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:14px">
+      <span style="font-size:10px;color:var(--faint);letter-spacing:.06em;text-transform:uppercase">Format:</span>
+      <button class="tag ${state.wkView==='doc'?'on':''}" onclick="wkSetView('doc')" style="font-size:10px">Document</button>
+      <button class="tag ${state.wkView==='deck'?'on':''}" onclick="wkSetView('deck')" style="font-size:10px">Deck</button>
+      <button onclick="wkCopyOutline()" title="Copies the brief as outline text. In PowerPoint use View \u2192 Outline and paste: the slides pick up your own template's fonts and placeholders."
+        style="font-size:10px;color:var(--sky-blue);border-color:var(--sky-blue-mid);background:var(--sky-blue-pale);padding:4px 11px;border-radius:20px">\u29c9 Copy for slides</button>
+      <button onclick="wkPublish()" class="amber" style="font-size:11px;padding:6px 14px;background:var(--jade);border-color:var(--jade);margin-left:auto">Publish update</button>
       ${state.wkPublished?`
         <button onclick="wkPrint()" style="font-size:11px">Print</button>
         <button onclick="wkDownload()" style="font-size:11px">Download .html</button>
@@ -6264,11 +6837,11 @@ function renderWeekly() {
     <div id="wk-doc" style="margin-top:14px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px">
         <span style="font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.09em;text-transform:uppercase">Preview · this is exactly what prints</span>
-        <span style="font-size:10px;color:var(--faint)">Letter · 0.5in margins</span>
+        <span style="font-size:10px;color:var(--faint)">${wkIsDeck()?'Letter landscape · one slide':'Letter · 0.5in margins'}</span>
       </div>
-      <div id="wk-paper" style="background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,0.4)">
-        <style>${WK_DOC_CSS}</style>
-        ${wkDocBody(s, state.wkNarrative)}
+      <div id="wk-paper" style="background:${wkIsDeck()?'#F4F2EA':'#fff'};border-radius:6px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,0.4)">
+        <style>${wkViewCss('#wk-paper')}</style>
+        ${wkViewBody(s, wkBriefDraft())}
       </div>
     </div>` : '';
 
@@ -6281,7 +6854,7 @@ function renderWeekly() {
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <div>
           <div style="font-size:13px;font-weight:600;color:var(--sky-blue);letter-spacing:.03em">🗞 Weekly status update</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:2px">What moved, what stalled, who to chase. Prints to two pages.</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">What moved, what stalled, who to chase. Prints as a two-page document or a one-slide brief.</div>
         </div>
         <div style="display:flex;gap:5px;align-items:center">
           ${state.wkOpen?opts:''}
