@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.16.0 (weekly brief cells + deck)          ║
+║  JOBQUEST — Starter Edition  ·  v1.17.0 (weekly slide matches the .pptx)     ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,15 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_17_0 The weekly deck now matches the Job Search Weekly .pptx: HQ's       ║
+║          header on white, Network, Applications and Other actionables across ║
+║          the top, Summary and Next steps beneath, five one-line rows per     ║
+║          list panel. wkSlideContent() feeds both the deck and Copy for       ║
+║          slides, which now copies labeled blocks in panel order instead of   ║
+║          a PowerPoint outline. Cell keys are unchanged so saved briefs load: ║
+║          opening is Summary, watchlist is Other actionables, opportunity is  ║
+║          Next steps (one per line; Draft writes three). Empty Next steps     ║
+║          falls back to the roles that need a move.                           ║
 ║  v1_16_0 The weekly update is written in panels now, not one block, and can  ║
 ║          print as a slide instead of a document. Five cells (opening,        ║
 ║          applications, network, watchlist, opportunity), each with its own   ║
@@ -614,9 +623,9 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.16.0">
+<meta name="jq-version" content="1.17.0">
 <meta name="jq-base" content="39">
-<meta name="jq-date" content="2026-12-07">
+<meta name="jq-date" content="2026-12-11">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest — Job Search OS</title>
 
@@ -1434,7 +1443,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.17.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -6063,8 +6072,8 @@ const WK_PROMPT_VOICE = `Plain declarative prose. No bullet points, no headings,
 // candidate's standing list of commitments, and a model has no source for it.
 const WK_CELL_BRIEF = {
   opening: {
-    label: 'Opening',
-    what:  'the opening summary of a weekly job-search status update',
+    label: 'Summary',
+    what:  'the summary of a weekly job-search status update',
     ask:   'Write 2 short paragraphs, 90 words total at most.\nParagraph 1: what actually moved, named specifically.\nParagraph 2: where the period was thin, and what the coming week turns on.',
   },
   applications: {
@@ -6078,9 +6087,9 @@ const WK_CELL_BRIEF = {
     ask:   'Write 2 to 3 sentences, 45 words at most, covering only networking: who was reached this period, what is owed, what falls due next. Name people. Do not mention the application pipeline.',
   },
   opportunity: {
-    label: 'Opportunity',
-    what:  'the Opportunity panel of a weekly job-search status update',
-    ask:   'Write 2 to 3 sentences, 45 words at most, on where the next move is: which roles are worth pushing on and why, and anything going quiet that needs a nudge. Forward-looking, not a recap.',
+    label: 'Next steps',
+    what:  'the Next steps panel of a weekly job-search status update',
+    ask:   'Write 3 next steps for the coming week, one per line, each a plain sentence under 15 words. Name the company or person. No numbering, no bullets, no recap of the period.',
   },
 };
 
@@ -6277,45 +6286,43 @@ function wkDocBody(s, brief) {
 // stays unscoped either way, because it sets the sheet rather than an element
 // and printing is the one thing that has to reach out of the container.
 function wkDeckCss(root) {
+  // The printed weekly slide, matching the "Job Search Weekly" .pptx: HQ's
+  // header (rose eyebrow, italic serif title, starburst) on white paper so it
+  // prints clean. Three panels across, Summary and Next steps beneath.
   const p = root ? root + ' ' : '';
   const b = root || 'body';
   return `
-  ${b}{--paper:#F4F2EA;--ink:#16303F;--mid:#4A5A6B;--soft:#7B8A99;--rule:#D8DEE5;--accent:#2E6E6E;
-     margin:0;background:var(--paper);color:var(--ink);
-     font:13px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  ${b}{--ink:#15263A;--mid:#4A5A6B;--soft:#7B8A99;--rule:#DCE2E8;
+     --teal:#2E7D6E;--blue:#3B6EA8;--gold:#B8862B;--rose:#C2506A;
+     margin:0;background:#fff;color:var(--ink);
+     font:12px/1.5 Calibri,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
      -webkit-print-color-adjust:exact;print-color-adjust:exact}
   ${p}*{box-sizing:border-box}
-  ${p}.slide{background:var(--paper);border:1px solid var(--rule);border-top:7px solid var(--accent);
-     padding:0 0 26px;max-width:10in;margin:0 auto}
-  ${p}.pad{padding:0 40px}
-  ${p}.eyebrow{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding-top:19px;
-     font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--accent)}
-  ${p}.eyebrow .sep{color:var(--soft);font-weight:400;padding:0 5px}
-  ${p}.eyebrow .site{color:var(--soft);white-space:nowrap}
-  ${p}.head{display:flex;justify-content:space-between;align-items:flex-end;gap:22px;margin:9px 0 18px}
-  ${p}.head h1{font-size:33px;line-height:1.04;letter-spacing:-.022em;margin:0;font-weight:700;color:var(--ink)}
-  ${p}.weekof{font-size:13.5px;color:var(--mid);white-space:nowrap}
-  ${p}.weekof b{font-weight:600;color:var(--ink);border-bottom:1px solid var(--soft);padding:0 12px 1px;margin-left:4px}
-  ${p}.lede{font-size:12px;line-height:1.6;color:var(--mid);margin:0 0 16px;max-width:7.4in}
-  ${p}.lede p{margin:0 0 6px}
-  ${p}.grid{display:grid;grid-template-columns:1fr 1fr;gap:17px}
-  ${p}.cell{background:#fff;border:1px solid var(--rule);border-left:5px solid var(--accent);
-     padding:17px 19px 15px;min-height:1.75in;box-shadow:1px 1px 0 rgba(0,0,0,0.05);break-inside:avoid}
-  ${p}.cell h2{font-size:17px;margin:0 0 2px;letter-spacing:-.012em;font-weight:700;color:var(--ink)}
-  ${p}.cell .sub{font-size:10.5px;color:var(--soft);margin:0 0 9px}
-  ${p}.cell hr{border:0;border-top:1px solid var(--rule);margin:0 0 10px}
-  ${p}.cell p{margin:0 0 7px;font-size:12px;line-height:1.55;color:var(--ink)}
-  ${p}.cell ul{margin:0;padding:0;list-style:none}
-  ${p}.cell li{font-size:11px;color:var(--mid);padding:2px 0;display:grid;
-     grid-template-columns:1fr auto;gap:0 9px;align-items:baseline}
-  ${p}.cell li b{color:var(--ink);font-weight:600}
-  ${p}.cell li .dt{color:var(--soft);font-size:10px;white-space:nowrap}
-  ${p}.cell .none{font-size:11px;color:var(--soft);font-style:italic}
-  ${p}.foot{display:flex;justify-content:space-between;gap:12px;margin-top:20px;
-     font-size:9.5px;color:var(--soft);letter-spacing:.05em}
-  ${p}.foot .wk{font-weight:700;text-transform:uppercase}
+  ${p}.slide{background:#fff;border:1px solid var(--rule);max-width:10in;margin:0 auto;padding:22px 34px 16px}
+  ${p}.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:16px}
+  ${p}.eyebrow{display:flex;align-items:center;gap:9px;font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--rose)}
+  ${p}.dash{display:inline-block;width:20px;height:0;border-top:1.5px solid currentColor}
+  ${p}h1{font-family:Cambria,Georgia,"Times New Roman",serif;font-style:italic;font-weight:700;
+     font-size:34px;line-height:1.08;letter-spacing:-.01em;margin:6px 0 3px;color:var(--ink)}
+  ${p}.who{font-family:Cambria,Georgia,serif;font-style:italic;font-size:13px;color:var(--soft)}
+  ${p}.who b{color:var(--ink)}
+  ${p}.mark{font-size:58px;line-height:1;color:var(--ink);text-shadow:3px 3px 0 var(--rose);margin-right:6px}
+  ${p}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:12px}
+  ${p}.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  ${p}.pn{border:1px solid var(--rule);padding:12px 14px 11px;min-height:2.1in;break-inside:avoid;display:flex;flex-direction:column}
+  ${p}.row2 .pn{min-height:1.2in}
+  ${p}.pn h2{display:flex;align-items:center;gap:9px;margin:0 0 8px;font-size:10.5px;font-weight:700;
+     letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
+  ${p}.pn p{margin:0 0 6px;font-size:11px;line-height:1.5;color:var(--ink)}
+  ${p}.pn .rows{margin-top:auto;padding-top:7px;border-top:1px solid var(--rule)}
+  ${p}.pn .rows div{font-size:10px;color:var(--ink);padding:1.5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  ${p}.pn ul,${p}.pn ol{margin:0;padding-left:17px;font-size:11px;line-height:1.5}
+  ${p}.pn li{margin:0 0 3px}
+  ${p}.pn .none{font-size:10.5px;color:var(--soft);font-style:italic}
+  ${p}.foot{display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:9px;color:var(--soft)}
+  ${p}.foot .wk{font-weight:700;letter-spacing:.12em;text-transform:uppercase}
   @page{size:letter landscape;margin:0.4in}
-  @media print{ ${p}.slide{border:none;max-width:none;margin:0} ${p}.pad{padding:0 8px} }
+  @media print{ ${p}.slide{border:none;max-width:none;margin:0;padding:0} }
 `;
 }
 
@@ -6332,73 +6339,42 @@ function wkDedupeRows(items) {
   });
 }
 
-// The rows behind the Opportunity panel, shared by the deck and the outline.
-function wkHotRows(s) {
-  return s.hot.map(h => ({
-    co: h.app.company,
-    de: h.why.slice(0,2).join(' \u00b7 ') || h.app.stage,
-    dt: h.quiet < 99 ? h.quiet + 'd quiet' : '',
-  }));
-}
-
 function wkDeckBody(s, brief) {
   const prof = getProfile() || {};
-  const b = brief || {};
-  const { fwd, nw, tc, up } = wkSections(s);
-
-  // Five, to match the row count the .pptx template holds.
-  const rows = (items, n) => (items = wkDedupeRows(items)).length
-    ? `<ul>${items.slice(0, n || 5).map(i =>
-        `<li><span>${i.co?`<b>${esc(i.co)}</b> `:''}${esc(i.de||'')}</span>` +
-        `<span class="dt">${esc(i.dt||'')}</span></li>`).join('')}</ul>`
-    : '';
-
-  const hot = wkHotRows(s);
-
-  const cell = (title, sub, body) => `
-      <div class="cell">
-        <h2>${esc(title)}</h2>
-        <div class="sub">${esc(sub)}</div>
-        <hr>
-        ${body || '<div class="none">Nothing recorded this period.</div>'}
+  const sl = wkSlideContent(s, brief);
+  const prose = arr => arr.map(t => `<p>${esc(t)}</p>`).join('');
+  const rows = arr => arr.length ? `<div class="rows">${arr.map(r => `<div>${esc(r)}</div>`).join('')}</div>` : '';
+  const list = (tag, arr) => arr.length ? `<${tag}>${arr.map(t => `<li>${esc(t)}</li>`).join('')}</${tag}>` : '';
+  const none = '<div class="none">Nothing this week.</div>';
+  const panel = (title, color, inner) => `
+      <div class="pn" style="--c:var(--${color})">
+        <h2><span class="dash"></span>${esc(title)}</h2>
+        ${inner || none}
       </div>`;
-
-  // A bare host reads better in the corner than a full URL, and an unset
-  // portfolio URL should leave the corner empty rather than print "undefined".
-  let site = '';
-  try { if (prof.portfolioUrl) site = new URL(prof.portfolioUrl).hostname.replace(/^www\./,''); }
-  catch (e) { site = String(prof.portfolioUrl || '').replace(/^https?:\/\//,'').replace(/\/.*$/,''); }
+  const where = String(prof.location || '').split(/[·|;]/)[0].trim();
 
   return `
   <div class="slide">
-    <div class="pad">
-      <div class="eyebrow">
-        <span>JobQuest<span class="sep">/</span>Weekly brief</span>
-        <span class="site">${esc(site || prof.name || '')}</span>
+    <div class="top">
+      <div>
+        <div class="eyebrow"><span class="dash"></span>Weekly status${where ? ` · ${esc(where)}` : ''}</div>
+        <h1>Job Search Weekly</h1>
+        <div class="who">${prof.name ? `<b>${esc(prof.name)}</b> · ` : ''}Week of ${esc(wkPretty(s.start))}</div>
       </div>
-
-      <div class="head">
-        <h1>Weekly status update</h1>
-        <div class="weekof">Week of:<b>${esc(wkPretty(s.start))}</b></div>
-      </div>
-
-      ${wkProse(b.opening) ? `<div class="lede">${wkProse(b.opening)}</div>` : ''}
-
-      <div class="grid">
-        ${cell('Applications', 'Submitted roles · status changes',
-               wkProse(b.applications) + rows(fwd.concat(nw)))}
-        ${cell('Network', 'Connections · introductions · follow-ups',
-               wkProse(b.network) + rows(tc.concat(up)))}
-        ${cell('Watchlist', 'Standing commitments · what is coming',
-               wkProse(b.watchlist))}
-        ${cell('Opportunity', 'Active leads · interviews · next steps',
-               wkProse(b.opportunity) + rows(hot))}
-      </div>
-
-      <div class="foot">
-        <span>JobQuest${prof.name?` · ${esc(prof.name)}`:''} · ${esc(wkPretty(s.start))} to ${esc(wkPretty(s.end))}</span>
-        <span class="wk">Week ${esc(wkWeekNo(wkWeekKey(s.end)))}</span>
-      </div>
+      <div class="mark">✴</div>
+    </div>
+    <div class="row3">
+      ${panel('Network', 'teal', prose(sl.network.notes) + rows(sl.network.rows))}
+      ${panel('Applications', 'blue', prose(sl.applications.notes) + rows(sl.applications.rows))}
+      ${panel('Other actionables', 'gold', list('ul', sl.actionables))}
+    </div>
+    <div class="row2">
+      ${panel('Summary', 'rose', prose(sl.summary))}
+      ${panel('Next steps', 'teal', list('ol', sl.nextSteps))}
+    </div>
+    <div class="foot">
+      <span>JobQuest · ${esc(wkPretty(s.start))} to ${esc(wkPretty(s.end))}</span>
+      <span class="wk">Week ${esc(wkWeekNo(wkWeekKey(s.end)))}</span>
     </div>
   </div>`;
 }
@@ -6421,64 +6397,64 @@ function wkDocHtml(s, brief) {
 <style>${wkViewCss('')}</style></head><body>${wkViewBody(s, brief)}</body></html>`;
 }
 
-// ── OUTLINE FOR SLIDES (v1_16_0) ─────────────────────────────────────────────
-// A .pptx generated here would carry its own fonts and boxes and then have to
-// be restyled into whatever template it lands in. PowerPoint's Outline view
-// does the opposite: hand it tab-indented text and it builds slides using the
-// destination template's own title and body placeholders, so the design comes
-// from the template rather than from JobQuest. No library, no new origin.
+// ── SLIDE CONTENT (v1_17_0) ─────────────────────────────────────────────────
+// One source for the on-screen deck and for Copy for slides, shaped to the
+// "Job Search Weekly" .pptx: Network, Applications, Other actionables across
+// the top, Summary and Next steps beneath. Five rows per list panel, one line
+// each, because that is what the template holds.
 //
-// Column 0 is a slide title, one tab is a first-level bullet, two is second.
-// Keynote and Google Slides both take the same text through their own outline
-// import, so this is not PowerPoint-only.
+// Cell keys are unchanged from v1_16_0 so saved briefs still load: opening is
+// Summary, watchlist is Other actionables, opportunity is Next steps.
 
-function wkOutlineText(s, brief) {
+const wkRowText = i => [i.co, i.de, i.dt].filter(x => String(x || '').trim()).join(' · ');
+const wkParas = v => String(v || '').trim().split(/\n{2,}/).map(t => t.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean);
+const wkLines = v => String(v || '').split(/\n+/).map(t => t.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean);
+
+function wkSlideContent(s, brief) {
   const b = brief || {};
-  const prof = getProfile() || {};
   const sec = wkSections(s);
+  const five = items => wkDedupeRows(items).slice(0, 5).map(wkRowText);
+  // Next steps are written one per line. Until there are any, the roles
+  // that most need a move stand in, so the panel is never blank by default.
+  const steps = wkLines(b.opportunity);
+  return {
+    network:      { notes: wkParas(b.network),      rows: five(sec.tc.concat(sec.up)) },
+    applications: { notes: wkParas(b.applications), rows: five(sec.fwd.concat(sec.bad, sec.nw, sec.re_)) },
+    actionables:  wkLines(b.watchlist),
+    summary:      wkParas(b.opening),
+    nextSteps:    (steps.length ? steps : s.hot.slice(0, 3).map(h =>
+                    `Follow up with ${h.app.company} (${h.app.stage}${h.quiet < 99 ? ', ' + h.quiet + 'd quiet' : ''})`)).slice(0, 5),
+  };
+}
+
+// Copy for slides hands over the same content as labeled blocks in slide
+// order. Paste a block's notes into the panel's Notes box and its rows into
+// the rows box: rows are one per line, so a five-line paste fills five rows.
+// Pasted here whole, Claude can also fill the .pptx in one go.
+function wkOutlineText(s, brief) {
+  const prof = getProfile() || {};
+  const sl = wkSlideContent(s, brief);
   const L = [];
-
-  const put = (depth, text) => {
-    const t = String(text || '').trim();
-    if (t) L.push('\t'.repeat(depth) + t);
+  const block = (title, notes, rows) => {
+    L.push(title.toUpperCase());
+    notes.forEach((t, i) => { if (i) L.push(''); L.push(t); });
+    if (notes.length && rows.length) L.push('');
+    rows.forEach(t => L.push(t));
+    L.push('');
   };
-  // Paragraphs become one bullet each. Soft line breaks inside a paragraph
-  // would start a new bullet, so they collapse to spaces first.
-  const para = (depth, v) => String(v || '').trim().split(/\n{2,}/)
-    .forEach(p => put(depth, p.replace(/\s*\n\s*/g, ' ')));
-  const rows = (depth, items, cap) => wkDedupeRows(items).slice(0, cap || 8)
-    .forEach(i => put(depth, (i.co ? i.co + ': ' : '') + (i.de || '') + (i.dt ? ' (' + i.dt + ')' : '')));
-
-  put(0, 'Weekly status update');
-  put(1, `${wkPretty(s.start)} to ${wkPretty(s.end)} \u00b7 Week ${wkWeekNo(wkWeekKey(s.end))}` +
-         (prof.name ? ` \u00b7 ${prof.name}` : ''));
-  put(1, `Active ${s.totals.active} \u00b7 Applied ${s.totals.applied} \u00b7 Interviewing ${s.totals.interviewing}` +
-         ` \u00b7 New ${s.totals.newLeads} \u00b7 Outreach ${s.totals.touched}`);
-  para(1, b.opening);
-
-  // A panel with neither prose nor rows gets no slide. A deck of empty
-  // headings is worse than a shorter deck.
-  const slide = (title, prose, lists) => {
-    const items = (lists || []).reduce((a, x) => a.concat(x), []);
-    if (!String(prose || '').trim() && !items.length) return;
-    put(0, title);
-    para(1, prose);
-    rows(1, items);
-  };
-
-  slide('Applications', b.applications, [sec.fwd, sec.bad, sec.nw, sec.re_]);
-  slide('Network',      b.network,      [sec.tc, sec.up]);
-  slide('Watchlist',    b.watchlist,    []);
-  slide('Opportunity',  b.opportunity,  [wkHotRows(s)]);
-  slide('Also this period', '',         [sec.alsoList]);
-
-  return L.join('\n');
+  L.push(`JOB SEARCH WEEKLY · ${prof.name ? prof.name + ' · ' : ''}Week of ${wkPretty(s.start)} · Week ${wkWeekNo(wkWeekKey(s.end))}`, '');
+  block('Network',           sl.network.notes,      sl.network.rows);
+  block('Applications',      sl.applications.notes, sl.applications.rows);
+  block('Other actionables', [],                    sl.actionables);
+  block('Summary',           sl.summary,            []);
+  block('Next steps',        [],                    sl.nextSteps);
+  return L.join('\n').trim();
 }
 
 function wkCopyOutline() {
   const s = wkStats(state.wkDays, wkPeriodEnd());
   const text = wkOutlineText(s, wkBriefDraft());
-  const done = () => showToast('Outline copied. In PowerPoint: View \u2192 Outline, then paste.');
+  const done = () => showToast('Copied in slide order: Network, Applications, Other actionables, Summary, Next steps.');
   // The Clipboard API needs a secure context, and a fork opened straight from
   // the filesystem has none. Landing the copy is the whole point of the
   // button, so fall back rather than failing silently.
@@ -6813,18 +6789,18 @@ function renderWeekly() {
       Every figure here is computed from your tracked activity. Draft writes only the prose, from those same figures.
       What you write saves as you type and is still here after a reload.
     </div>
-    ${cellBox('opening','Opening','the period in two paragraphs','Write it yourself, or press Draft and edit what comes back.',5)}
-    ${cellBox('applications','Applications','what advanced, closed, came in','',3)}
-    ${cellBox('network','Network','who was reached, what falls due','',3)}
-    ${cellBox('opportunity','Opportunity','where the next move is','',3)}
-    ${cellBox('watchlist','Watchlist','yours to write · carries into next week',
-              'Big upcoming needs the tracker never sees. A certification underway, a conference, a deadline.',3)}
+    ${cellBox('network','Network','notes above up to 5 contact rows','',3)}
+    ${cellBox('applications','Applications','notes above up to 5 application rows','',3)}
+    ${cellBox('watchlist','Other actionables','yours to write · one per line · carries into next week',
+              'Big upcoming needs the tracker never sees. A certification underway, a side project, a deadline.',3)}
+    ${cellBox('opening','Summary','the period in two paragraphs','Write it yourself, or press Draft and edit what comes back.',4)}
+    ${cellBox('opportunity','Next steps','one per line','Draft suggests three. Leave it empty and the roles that need a move fill in.',3)}
     ${renderWkManual()}
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:14px">
       <span style="font-size:10px;color:var(--faint);letter-spacing:.06em;text-transform:uppercase">Format:</span>
       <button class="tag ${state.wkView==='doc'?'on':''}" onclick="wkSetView('doc')" style="font-size:10px">Document</button>
       <button class="tag ${state.wkView==='deck'?'on':''}" onclick="wkSetView('deck')" style="font-size:10px">Deck</button>
-      <button onclick="wkCopyOutline()" title="Copies the brief as outline text. In PowerPoint use View \u2192 Outline and paste: the slides pick up your own template's fonts and placeholders."
+      <button onclick="wkCopyOutline()" title="Copies the weekly slide's content in panel order: Network, Applications, Other actionables, Summary, Next steps. Rows are one per line, so they paste straight into the template's row boxes."
         style="font-size:10px;color:var(--sky-blue);border-color:var(--sky-blue-mid);background:var(--sky-blue-pale);padding:4px 11px;border-radius:20px">\u29c9 Copy for slides</button>
       <button onclick="wkPublish()" class="amber" style="font-size:11px;padding:6px 14px;background:var(--jade);border-color:var(--jade);margin-left:auto">Publish update</button>
       ${state.wkPublished?`
