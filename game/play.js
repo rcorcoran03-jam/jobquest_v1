@@ -176,7 +176,7 @@ function count(t) { $('count').textContent = t || ''; }
 /* ---------- running a chapter ---------- */
 const CH = [];
 function start(ch, st = 0) {
-  G.run++; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty'); SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
+  G.run++; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); $('hud').classList.remove('low'); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty'); SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
   S.ch = ch; S.stage = st; S.best = Math.max(S.best, ch); if (G.mode !== 'title') save(); const c = CH[ch]; c.build(st); hudHearts(); $('goal').textContent = ''; $('chap').textContent = c.name; c.tick && G.ticks.push(c.tick); stepCam(.001);
   if (G.mode !== 'title') { G.mode = 'play'; screens(); const f = $('fade'); f.className = 'cut'; void f.offsetWidth; f.className = ''; c.script(st); }
 }
@@ -193,7 +193,8 @@ function step(dt) {
   const run = G.run; for (const f of [...G.ticks]) { const gone = f(dt); if (G.run !== run) break; if (gone) G.ticks = G.ticks.filter(q => q !== f); }
   input.atk = input.roll = false; stepBits(dt); stepCam(dt); stepFloats(dt, cam); hud(); skipButtons(dt);
 }
-function resize() { const w = $('view').clientWidth, h = $('view').clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * quality); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+let sizeW = 0, sizeH = 0;
+function resize() { const w = $('view').clientWidth, h = $('view').clientHeight; if (!w || !h) return; sizeW = w; sizeH = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * quality); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 /* ---------- skipping: a scene plays out at once, unseen; a story chapter can be left for the next piece of action ---------- */
 const STORY = { '1.0': ['Skip to the maze', 2, 1], '2.0': ['Skip to the maze', 2, 1], '3.0': ['Skip to the flight', 3, 1], '4.0': ['Skip to the race', 4, 5], '4.6': ['Skip to the duel', 4, 2], '4.1': ['Skip to the duel', 4, 2] };
 let skipping = false, sceneT = 0;
@@ -210,7 +211,7 @@ function skipButtons(dt) {
 let last = 0, slowT = 0, seenT = 0;
 // a phone that can't keep up gets fewer pixels, in two steps, in place of a slow game
 function tuneQuality(dt) { if (quality < .6 || G.lock) return; seenT += dt; if (dt > 1 / 36) slowT += dt; if (seenT > 3) { if (slowT > 1.8) { if (quality === 1) quality = .8; else if (FILM.on) FILM.off(); else quality *= .75; resize(); } seenT = slowT = 0; } }
-function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (JQ.hold || skipping || G.mode === 'paused') return; tuneQuality(dt); step(dt); SOUND.tick(); FILM.draw(G.scene, cam); }
+function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if ($('view').clientWidth !== sizeW || $('view').clientHeight !== sizeH) resize(); /* phones report a turn before the page has its new shape, so look for ourselves */ if (JQ.hold || skipping || G.mode === 'paused') return; tuneQuality(dt); step(dt); SOUND.tick(); FILM.draw(G.scene, cam); }
 
 /* ---------- title and menus ---------- */
 function titleText() {

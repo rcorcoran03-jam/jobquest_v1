@@ -105,3 +105,5 @@ h1 img{display:block;width:min(100%,30vh,330px);height:auto;margin:0 auto;filter
 /* quotes from the crowd, rivals and enemies: a quiet box under the goal, never over the action */
 #quote{position:relative;width:fit-content;max-width:min(230px,56vw);margin:10px 0 0 -3px;padding:7px 12px 8px 14px;border-left:3px solid var(--gold);border-radius:4px 10px 10px 4px;background:rgba(7,18,31,.62);opacity:0;transform:translateX(-12px);transition:opacity .35s,transform .35s}#quote.on{opacity:1;transform:none}.talking #quote{opacity:0}
 #qw{display:block;font:600 11.5px/1.2 var(--body);color:var(--soft);margin-bottom:2px}#qw:empty{display:none}#qt{display:block;font:italic 400 16px/1.2 var(--disp);color:var(--paper);text-wrap:balance}#qt::before{content:"\201C"}#qt::after{content:"\201D"}
+/* the space shooter keeps its middle clear: bars go to the bottom left, and Fins is the only button */
+#hud.low #roll,.touch .touchonly[hidden]{display:none!important}#hud.low #meter,#hud.low #boss{left:max(18px,var(--sl));top:auto;bottom:calc(26px + var(--sb));margin:0;transform:none;text-align:left;width:min(300px,calc(100vw - 170px))}#hud.low #boss{font-size:21px}

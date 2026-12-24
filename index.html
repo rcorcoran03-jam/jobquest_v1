@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.20.1 (quieter game quotes)                ║
+║  JOBQUEST — Starter Edition  ·  v1.21.0 (arcade space flight)                ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,7 +137,9 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
-║  v1_20_1 Game: quotes show in one small box at the side, far less often.     ║
+║  v1_21_0 Game: the space flight is now a top-down arcade shooter (swarm.js)  ║
+║          with fins and gun upgrades, quotes show in one small side box far   ║
+║          less often, and turning the phone no longer squashes the picture.   ║
 ║  v1_20_0 JobQuest 2027: new loon logo without "The Unexpected", the year in  ║
 ║          the top bar and page title, and new link preview pictures.          ║
 ║  v1_19_1 Game files and splash pictures carry a version in their address,    ║
@@ -643,7 +645,7 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.20.1">
+<meta name="jq-version" content="1.21.0">
 <meta name="jq-base" content="47">
 <meta name="jq-date" content="2026-12-24">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1620,7 +1622,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.20.1';
+const APP_VERSION = '1.21.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10391,7 +10393,7 @@ const GAME_MAP = [
     ['kart', 'The mine cart race', 'mine', 'Three laps against Smeagoal, Gimli Feedback and friends. Drift for a boost, and dodge the ghosting.', 'Gandalf the Greyed Out', 'You shall not parse!']]],
   ['The AI mountaintop', '#4A2A4E', [
     ['explore', 'The summit', 'summit', 'Find AI skills in the snow, trade know-how round the fire, and open the doors of Kernel Lab.', 'The Oracle of the Summit', 'Seven chips. Enough to cross the dark, if you do not stop to train anything.'],
-    ['shooter', 'Starship flight', 'flight', 'Asteroids, the Ghost Fleet, and a very large Applicant Tracker.', 'The ship\u2019s radio', 'It is the Ghost Fleet. Every one of them said they would be in touch by Friday.'],
+    ['shooter', 'Starship flight', 'flight', 'The Ghost Fleet drops in from the top. Slash it with the fins, collect better guns.', 'The ship\u2019s radio', 'It is the Ghost Fleet. Every one of them said they would be in touch by Friday.'],
     ['lander', 'The landing', 'landing', 'Thread the canyon, then set the ship down gently. Or don\u2019t.', 'On touchdown', 'For once, you arrived the way you meant to.']]],
   ['Dune: Desolate, Unanswered, Nobody Emails', '#5A3320', [
     ['kart', 'The speeder race', 'race', 'Six riders and one opening, at the end of a very long canyon.', 'Desert Radio', 'Last call for the speeder race! No cover letter required.'],
