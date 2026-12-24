@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.18.2 (pick your hero in the game)         ║
+║  JOBQUEST — Starter Edition  ·  v1.18.3 (the game is one tap away)           ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,9 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_18_3 Controller icon in the top bar opens the game; the star opens the   ║
+║          welcome page. With your own data there, its tour buttons read "Back ║
+║          to my search" and never load samples over it. APP_VERSION was stale.║
 ║  v1_18_2 The game: pick one of three heroes, and a black-and-white arena.    ║
 ║          New game pictures on the splash page to match.                      ║
 ║  v1_18_1 JobQuest - The Game is playable at /game/, and the splash page's    ║
@@ -632,8 +635,8 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.18.2">
-<meta name="jq-base" content="42">
+<meta name="jq-version" content="1.18.3">
+<meta name="jq-base" content="43">
 <meta name="jq-date" content="2026-12-24">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest — Job Search OS</title>
@@ -824,6 +827,10 @@
     background: rgba(255,255,255,0.08);
     display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
+  #nav button.logo { padding: 0; border: 0; min-height: 0; cursor: pointer; transition: background .15s; }
+  #nav button.logo:hover { background: rgba(255,255,255,0.16); }
+  #nav .nav-game { display: flex; align-items: center; justify-content: center; width: 34px; height: 44px; flex-shrink: 0; border-radius: 7px; color: rgba(111,207,151,0.6); transition: color .15s; }
+  #nav .nav-game:hover { color: #E8C97A; }
   #nav .brand-name { font-size: 17px; font-weight: 600; color: #E8F1F8; letter-spacing: -.2px; }
   #nav .brand-year { font-size: 10px; color: rgba(111,207,151,0.45); letter-spacing: .06em; margin-left: 2px; }
 
@@ -1046,7 +1053,10 @@
       -webkit-overflow-scrolling: touch; scrollbar-width: none;
     }
     #nav .tabs::-webkit-scrollbar { display: none; }
-    #nav .tabs button { padding: 0 12px; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+    #nav .brand { gap: 7px; }
+    #nav button.logo { width: 32px; height: 40px; }
+    #nav .nav-game { width: 32px; margin: 0 -6px 0 -6px; }
+    #nav .tabs button { padding: 0 7px; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
     /* Mobile: show short "Apps" label, hide full "Applications" */
     #tab-tracker .tab-full { display: none; }
     #tab-tracker .tab-short { display: inline; }
@@ -1279,11 +1289,11 @@
 
 <div id="nav">
   <div class="brand">
-    <div class="logo">
-      <svg width="20" height="20" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+    <button class="logo" type="button" onclick="openSplash()" title="Welcome page" aria-label="Open the welcome page">
+      <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
         <polygon points="16,2 18.2,10.5 26,7.5 21.5,14.5 30,16 21.5,17.5 26,24.5 18.2,21.5 16,30 13.8,21.5 6,24.5 10.5,17.5 2,16 10.5,14.5 6,7.5 13.8,10.5" fill="#E8F1F8"/>
       </svg>
-    </div>
+    </button>
     <span class="brand-name" onclick="showTab('board')" style="cursor:pointer" title="Back to Job Search HQ">JobQuest</span><span class="brand-year">2026</span>
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex:1;justify-content:flex-end;min-width:0;align-self:center">
@@ -1296,6 +1306,9 @@
       <button onclick="showTab('pomodoro')" id="tab-pomodoro">Focus</button>
       <button onclick="showTab('sync')" id="tab-sync">Sync</button>
     </div>
+    <a class="nav-game" href="game/" title="JobQuest - The Game" aria-label="Play JobQuest - The Game" onclick="this.target = state.pomRunning ? '_blank' : ''">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 6.5h9a5 5 0 0 1 4.9 4.1l.9 4.7a2.6 2.6 0 0 1-4.6 2.1L15.8 15H8.2l-1.9 2.4a2.6 2.6 0 0 1-4.6-2.1l.9-4.7a5 5 0 0 1 4.9-4.1z"/><path d="M8.3 9.2v3.4M6.6 10.9H10"/><path d="M15.2 12.3h.01M17.4 9.6h.01" stroke-width="2.4"/></svg>
+    </a>
   </div>
 </div>
 
@@ -1562,7 +1575,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.18.1';
+const APP_VERSION = '1.18.3';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10264,6 +10277,12 @@ function wzChevronNav(activeStage) {
   return `<div style="display:flex;align-items:center;gap:3px;margin-bottom:22px">${items.join('')}</div>`;
 }
 
+// The welcome page is one tap away (the star in the top bar), so for anyone with
+// their own data its tour buttons lead back to the app instead of loading samples.
+function hasOwnWork() { return !isDemo() && (hasProfile() || (state.apps || []).length > 0 || (state.contacts || []).length > 0); }
+function openSplash() { openSetupGuide(); wzScrollTop(); }
+function splashBack() { closeSetupWizard(); render(state.tab || 'board'); }
+
 function closeSetupWizard() {
   const wz = document.getElementById('setup-wizard');
   if (wz) { wz.style.display = 'none'; wz.innerHTML = ''; }
@@ -10302,6 +10321,7 @@ function splashGo(id) {
 }
 
 function splashHtml(star, costTable, steps) {
+  const own = hasOwnWork();
   const card = (c, title, text, tags, img, alt) => `
     <article class="sp-card" style="--c:${c}">
       <div><h3>${title}</h3><p>${text}</p><ul>${tags.map(t => `<li>${t}</li>`).join('')}</ul></div>
@@ -10314,7 +10334,7 @@ function splashHtml(star, costTable, steps) {
     <nav class="sp-nav" aria-label="Welcome"><div class="sp-wrap">
       <div class="sp-brand"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="${star}" fill="#F4F8FC"/></svg>JobQuest</div>
       ${link('sp-features','Features')}${link('sp-start','Get started')}${link('sp-game','The game')}
-      <button class="sp-btn gold" onclick="startDemoTour()">Take the tour</button>
+      <button class="sp-btn gold" onclick="startDemoTour()">${own ? 'Back to my search' : 'Take the tour'}</button>
     </div></nav>
 
     <header class="sp-hero"><div class="sp-wrap">
@@ -10323,7 +10343,7 @@ function splashHtml(star, costTable, steps) {
       <h1>Run your whole job search <em>in one place.</em></h1>
       <p>Score a job against your own background, track every application, and keep up with the people who can help. You host it, you own it, and Claude does the reading.</p>
       <div class="sp-cta">
-        <button class="sp-btn gold" onclick="startDemoTour()">Take the live tour</button>
+        <button class="sp-btn gold" onclick="startDemoTour()">${own ? 'Back to my search' : 'Take the live tour'}</button>
         <button class="sp-btn" onclick="splashGo('sp-features')">See what it does</button>
       </div></div></div>
       <div class="sp-shot"><img src="splash/hq.webp" width="1500" height="981" alt="The JobQuest home screen: search stats, a job description analyzer and today's focus tasks, shown with sample data"></div>
@@ -10356,7 +10376,7 @@ function splashHtml(star, costTable, steps) {
       <button class="sp-tour" onclick="startDemoTour()">
         <img src="splash/hq.webp" alt="" loading="lazy">
         <span class="in"><span class="sp-play"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="#14202F"/></svg></span>
-        <strong>Start the live tour</strong><small>No signup. Sample data only.</small></span>
+        <strong>${own ? 'Back to my search' : 'Start the live tour'}</strong><small>${own ? 'Your roles and contacts are as you left them.' : 'No signup. Sample data only.'}</small></span>
       </button>
       <div class="sp-own">
         <div>
@@ -10797,6 +10817,7 @@ function clearSampleData() {
 // demo and does NOT set setup_skipped — so exiting drops the user straight back
 // to the welcome screen with nothing persisted as "their" setup.
 function startDemoTour() {
+  if (hasOwnWork()) { splashBack(); return; }   // never load samples over somebody's real search
   loadExampleData();                       // seeds profile + apps + contacts, boots app
   localStorage.setItem('jq_demo', '1');    // mark this as a tour, not a real setup
   localStorage.removeItem('setup_skipped');// don't treat the tour as "skipped setup"
