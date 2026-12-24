@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>JobQuest - The Game</title>
+<title>JobQuest 2027 - The Game</title>
 <meta name="description" content="The job search as a 3D adventure: three heroes, one opening, and 2,480 other applicants. Free to play in the browser.">
-<meta property="og:title" content="JobQuest - The Game">
+<meta property="og:title" content="JobQuest 2027 - The Game">
 <meta property="og:description" content="Three heroes, one opening, and 2,480 other applicants.">
-<meta property="og:image" content="https://jobquest.ryan-corcoran.com/splash/game-share.jpg">
+<meta property="og:image" content="https://jobquest.ryan-corcoran.com/splash/game-share.jpg?v=2027">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../splash/icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
@@ -14,14 +14,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Serif+Display:ital@0;1&family=Nunito+Sans:wght@500;700;800&display=swap">
 <!-- Browsers keep game files for hours, so the address has to change when a file does. After any change in game/, raise every ?v= here:
      sed -i 's/?v=[0-9.]*"/?v=NEW"/' game/index.html -->
-<link rel="stylesheet" href="game.css?v=1.19.1">
+<link rel="stylesheet" href="game.css?v=1.20.0">
 </head>
 <body data-mode="title">
 <canvas id="view" aria-label="Game view"></canvas>
 <div id="danger"></div><div id="floats" aria-hidden="true"></div>
 
 <section id="title"><a id="home" href="/" title="Back to JobQuest"><svg width="17" height="17" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2l2.2 8.5L26 7.5l-4.5 7L30 16l-8.500 1.500 4.500 7-7.800-3L16 30l-2.200-8.500-7.800 3 4.500-7L2 16l8.500-1.500-4.500-7 7.800 3z" fill="currentColor"/></svg>JobQuest</a><div id="glass">
-  <h1><img data-brand="logo" width="960" height="713" alt="The Unexpected JobQuest, The Next Chapter"><small>The Game</small></h1>
+  <h1><img data-brand="logo" width="960" height="700" alt="JobQuest 2027, The Next Chapter"><small>The Game</small></h1>
   <div id="stage"><button id="prev" type="button" aria-label="Previous hero"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 3L3 11l8 8"/></svg></button><button id="next" type="button" aria-label="Next hero"><svg width="14" height="22" viewBox="0 0 14 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l8 8-8 8"/></svg></button></div>
   <div id="menu"><p id="lede">One opening, one steel pen, and 2,480 other applicants.</p>
   <div id="pick" role="group" aria-label="Choose your hero"><div id="namerow"><strong id="hname" aria-live="polite"></strong><span id="dots"></span></div><p id="hline"></p><dl id="stats"></dl></div>
@@ -48,27 +48,27 @@
 
 <section id="paused" class="card"><div><p id="chap"></p><h2>Paused</h2><div class="row"><button id="resume" class="big">Keep going</button><button id="mute" aria-pressed="false">Sound on</button><button id="quit">Back to title</button></div><nav class="trail" aria-label="Chapters"></nav></div></section>
 <section id="dead" class="card"><div><h2 id="dh"></h2><p id="dt"></p><button id="again" class="big">Reapply</button><button id="dquit">Back to title</button></div></section>
-<section id="end" class="card"><div><img data-brand="logo" width="960" height="713" alt="The Unexpected JobQuest, The Next Chapter"><h2>The quest goes on</h2><p>Dune is crossed, the gate is down, and the wolves know your name.</p><p id="et"></p><a class="big" href="/">Open the real JobQuest</a><button id="equit">Back to title</button></div></section>
+<section id="end" class="card"><div><img data-brand="logo" width="960" height="700" alt="JobQuest 2027, The Next Chapter"><h2>The quest goes on</h2><p>Dune is crossed, the gate is down, and the wolves know your name.</p><p id="et"></p><a class="big" href="/">Open the real JobQuest</a><button id="equit">Back to title</button></div></section>
 <p id="fail" hidden>This game needs 3D graphics (WebGL), which this browser has turned off. Try another browser or device.</p>
 
 <script src="three.min.js"></script>
-<script src="core.js?v=1.19.1"></script>
-<script src="look.js?v=1.19.1"></script>
-<script src="models.js?v=1.19.1"></script>
-<script src="heroes.js?v=1.19.1"></script>
-<script src="fleet.js?v=1.19.1"></script>
-<script src="trail.js?v=1.19.1"></script>
-<script src="play.js?v=1.19.1"></script>
-<script src="logos.js?v=1.19.1"></script>
-<script src="brand.js?v=1.19.1"></script>
-<script src="arena.js?v=1.19.1"></script>
-<script src="dash.js?v=1.19.1"></script>
-<script src="story1.js?v=1.19.1"></script>
-<script src="flight.js?v=1.19.1"></script>
-<script src="race.js?v=1.19.1"></script>
-<script src="mine.js?v=1.19.1"></script>
-<script src="kernel.js?v=1.19.1"></script>
-<script src="story2.js?v=1.19.1"></script>
+<script src="core.js?v=1.20.0"></script>
+<script src="look.js?v=1.20.0"></script>
+<script src="models.js?v=1.20.0"></script>
+<script src="heroes.js?v=1.20.0"></script>
+<script src="fleet.js?v=1.20.0"></script>
+<script src="trail.js?v=1.20.0"></script>
+<script src="play.js?v=1.20.0"></script>
+<script src="logos.js?v=1.20.0"></script>
+<script src="brand.js?v=1.20.0"></script>
+<script src="arena.js?v=1.20.0"></script>
+<script src="dash.js?v=1.20.0"></script>
+<script src="story1.js?v=1.20.0"></script>
+<script src="flight.js?v=1.20.0"></script>
+<script src="race.js?v=1.20.0"></script>
+<script src="mine.js?v=1.20.0"></script>
+<script src="kernel.js?v=1.20.0"></script>
+<script src="story2.js?v=1.20.0"></script>
 <script>BRAND.dress(); boot();</script>
 </body>
 </html>
