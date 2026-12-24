@@ -15,6 +15,8 @@ Repo layout:
 ```
 index.html              ← the entire app — the ONLY file you edit for features
 functions/api/claude.js ← server-side proxy; Cloudflare turns this into the /api/claude endpoint
+game/                   ← JobQuest - The Game, a separate three.js page served at /game/
+splash/                 ← pictures for the welcome (splash) screen
 README.md               ← public setup guide (Starter Edition framing)
 CLAUDE.md               ← this file
 ```
