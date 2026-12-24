@@ -12,7 +12,7 @@ const FLIGHT = (() => {
   function steer(dt) {
     rider(dt); const T1 = tall(), on = !G.lock && !hero.dead && f.mode === 'fly' ? 1 : 0, m = f.m; if (f.mode === 'hover' || f.mode === 'down') hover(dt);
     else {
-      const lx = T1 ? 9 : 13; f.vx = lerp(f.vx, input.x * on * 16, ease(6.5, dt)); f.vy = lerp(f.vy, input.y * on * 12, ease(6.5, dt)); f.x = clamp(f.x + f.vx * dt, -lx, lx); f.y = clamp(f.y + f.vy * dt, 3, 21);
+      const lx = T1 ? 9 : 13; f.vx = lerp(f.vx, input.x * on * 16, ease(6.5, dt)); f.vy = lerp(f.vy, STICK.y * on * 12, ease(6.5, dt)); f.x = clamp(f.x + f.vx * dt, -lx, lx); f.y = clamp(f.y + f.vy * dt, 3, 21);
       if (hero.dead) f.y -= hero.dead * 6 * dt; const roll = hero.roll > 0 ? (1 - hero.roll / .5) * TAU * (f.vx < 0 ? -1 : 1) : 0;
       m.position.set(f.x, f.y, 0); m.rotation.set(-f.vy * .032, Math.PI, f.vx * .05 + roll, 'YXZ'); const k = .8, c = f.cy; if (!V.shot || !V.shot.held) look(f.x * .62, c + (f.y - c) * k + 3.4, T1 ? 15 : 12, f.x * .74, c + (f.y - c) * (k + .14) + .6, -15, { k: 9, exact: 1, fov: 62 + (f.rush || 0) * 8 });
     }
@@ -65,7 +65,7 @@ const FLIGHT = (() => {
     m.position.set(f.x, f.y, 0); m.rotation.set(0, Math.PI, f.vx * .045 + (f.lean || 0), 'YXZ'); f.shadow ||= shade(2.4); f.shadow.position.set(f.x, PAD.y + .2, 0); f.shadow.scale.setScalar(clamp(1.5 - (f.y - PAD.y) / 24, .5, 1.5)); if (!V.shot || !V.shot.held) look(tall() ? 7 : 11, lerp(PAD.y + 6, f.y + 3, .6), tall() ? 19 : 17, f.x * .6, lerp(PAD.y + 2, f.y, .6), 0, { k: 3, exact: 1, fov: 56 });
   }
   async function land1() {
-    const touch = document.body.classList.contains('touch'); SOUND.music('ride'); G.lock++; f.heat = 1; f.rush = 1; SOUND.play('launch'); banner('Land on Dune', 'Hold on'); await tween(4.4, q => { f.alt = 1 - q; f.heat = 1 - smooth(.55, 1, q); f.rush = 1 - q; f.v = lerp(60, 44, q); }); f.alt = 0; f.heat = 0; G.lock--; goal('Fly through the beacons. Mind the rock.'); count(`Beacons 0 of ${f.total}`); await until(() => f.d > LEN - 170 && !hero.dead);
+    const touch = document.body.classList.contains('touch'); SOUND.music('ride'); G.lock++; f.heat = 1; f.rush = 1; SOUND.play('launch'); banner('Land on Dune', 'Hold on'); await tween(4.4, q => { f.alt = 1 - q; f.heat = 1 - smooth(.55, 1, q); f.rush = 1 - q; f.v = lerp(60, 44, q); }); f.alt = 0; f.heat = 0; G.lock--; goal(STICK.hint()); wait(7).then(() => { if (f.mode === 'fly' && f.d < LEN - 170) goal('Fly through the beacons. Mind the rock.'); }); count(`Beacons 0 of ${f.total}`); await until(() => f.d > LEN - 170 && !hero.dead);
     G.lock++; goal(''); count(''); hero.safe = 0; const x = f.x, y = f.y, v = f.v; float('Landing pad ahead', 0, 14, -60, 'gold'); await until(() => { const left = LEN - f.d, q = clamp(1 - left / 170, 0, 1); f.v = Math.max(3, v * Math.sqrt(Math.max(0, left / 170))); f.x = lerp(x, -4, smooth(0, .9, q)); f.y = lerp(y, 21, smooth(0, .9, q)); f.burn = 1 - q * .6; return left < .6; }); f.d = LEN; slide(); f.mode = 'hover'; f.vx = f.vy = 0; f.burn = .3; f.m.legs.visible = true; SOUND.play('door'); await wait(1.2);
     $('atk').hidden = false; $('atk').dataset.word = 'Thrust'; goal(touch ? 'Tap or hold Thrust to slow your fall. Steer over the pad.' : 'Tap or hold Space to slow your fall. Steer over the pad.'); G.lock--; await until(() => f.mode === 'down'); G.lock++; meter(null); goal(''); delete $('atk').dataset.word; f.burn = 0; f.m.flames.forEach(q => q.visible = false); SOUND.music(null);
     const rough = f.fell > 6 || f.wide; S.rough = rough; spray(f.x, f.y - 1.4, 0, ['#f0cfa0', '#fff0cf'], 50, 12, { up: 2, life: 1, size: 3 }); shake = rough ? 1.3 : .3; SOUND.play(rough ? 'boom' : 'relic'); if (rough) { f.lean = .16; f.m.legs.visible = false; f.y -= .7; } float(rough ? 'Any landing you can apply from' : f.fell < 3 ? 'Perfect landing' : 'Touchdown', f.x, f.y + 3.4, 0, rough ? 'red' : 'gold'); look(f.x + 10, f.y + 3, 10, f.x, f.y + .5, 0, { k: 1.4, exact: 1, held: 1 }); await wait(2.4);
@@ -73,6 +73,7 @@ const FLIGHT = (() => {
   }
   let leg = 1;
   return {
+    get canyon() { return leg === 2 && !!f && f.mode === 'fly' && f.alt < .02 && f.d < LEN - 170; }, // when the stick works up and down
     get f() { return leg === 2 ? f : SWARM.f; }, get list() { return list; }, build: st => { leg = st; if (st === 2) descent(); else SWARM.build(); },
     script: st => st === 2 ? land1() : SWARM.script(), tick: dt => leg === 2 ? stepDown(dt) : SWARM.tick(dt)
   };

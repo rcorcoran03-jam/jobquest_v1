@@ -205,7 +205,7 @@ async function skipScene() {
   if (G.run === run) { V.cut = true; $('banner').className = ''; } sceneT = 0; skipButtons(0);
 }
 function skipButtons(dt) {
-  sceneT = inScene() ? sceneT + dt : 0; const s = G.mode === 'play' && !hero.dead && STORY[S.ch + '.' + S.stage], j = $('jump'); $('skip').hidden = sceneT < .35; if (s) j.textContent = s[0]; j.hidden = !s; document.body.classList.toggle('skips', !!s || sceneT >= .35);
+  sceneT = inScene() ? sceneT + dt : 0; const s = G.mode === 'play' && !hero.dead && STORY[S.ch + '.' + S.stage], j = $('jump'); $('skip').hidden = sceneT < .35; if (s) j.textContent = s[0]; j.hidden = !s; const fly = G.mode === 'play' && !hero.dead && S.ch === 3 && S.stage === 2 && FLIGHT.canyon; $('flip').hidden = !fly; document.body.classList.toggle('skips', !!s || fly || sceneT >= .35);
 }
 
 let last = 0, slowT = 0, seenT = 0;
@@ -222,7 +222,7 @@ async function boot() {
   try { renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); } catch { $('fail').hidden = false; $('title').style.display = 'none'; return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.info.autoReset = true; FILM.init(); cam = new T.PerspectiveCamera(50, 1, .1, 900); addEventListener('resize', resize); resize(); bindTouch(); TRAIL.watch(); PICK.build();
   $('go').onclick = () => { if (S.done && !S.ch && !S.stage) return $('fresh').onclick(); SOUND.init(); G.mode = 'play'; start(S.ch, S.stage); }; $('fresh').onclick = () => { SOUND.init(); const b = S.best, h = S.hero; S = FRESH(); S.best = b; S.hero = h; G.mode = 'play'; start(0, 0); };
-  $('pause').onclick = pause; $('resume').onclick = resume; $('skip').onclick = () => { $('skip').blur(); skipScene(); }; $('jump').onclick = () => { const s = STORY[S.ch + '.' + S.stage]; $('jump').blur(); if (s && !skipping) start(s[1], s[2]); }; $('quit').onclick = toTitle; $('again').onclick = () => { G.mode = 'play'; start(S.ch, S.stage); }; $('dquit').onclick = toTitle; $('equit').onclick = toTitle; const mt = () => { $('mute').textContent = SOUND.muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', SOUND.muted); }; $('mute').onclick = () => { SOUND.toggle(); mt(); }; mt();
+  $('pause').onclick = pause; $('flip').onclick = () => { $('flip').blur(); STICK.flip(); }; $('flip2').onclick = () => STICK.flip(); STICK.label(); $('resume').onclick = resume; $('skip').onclick = () => { $('skip').blur(); skipScene(); }; $('jump').onclick = () => { const s = STORY[S.ch + '.' + S.stage]; $('jump').blur(); if (s && !skipping) start(s[1], s[2]); }; $('quit').onclick = toTitle; $('again').onclick = () => { G.mode = 'play'; start(S.ch, S.stage); }; $('dquit').onclick = toTitle; $('equit').onclick = toTitle; const mt = () => { $('mute').textContent = SOUND.muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', SOUND.muted); }; $('mute').onclick = () => { SOUND.toggle(); mt(); }; mt();
   // signs and banners are painted once, so give the lettering a moment to arrive
   try { await Promise.race([Promise.all(['400 40px "DM Serif Display"', '800 40px "Nunito Sans"', '500 40px "Nunito Sans"'].map(f => document.fonts.load(f)).concat(LOGOS.img.decode(), KERNEL.ready())), new Promise(r => setTimeout(r, 1500))]); } catch { /* the fallback faces will do */ }
   const s = { ch: S.ch, stage: S.stage }; start(0, 9); S.ch = s.ch; S.stage = s.stage; screens(); requestAnimationFrame(loop);

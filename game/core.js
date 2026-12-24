@@ -26,6 +26,7 @@ addEventListener('keydown', e => {
   if (['Space', 'KeyJ', 'Enter', 'KeyE'].includes(e.code)) { e.preventDefault(); if (talk.open) talk.next(); else { input.atk = true; keys.a = 1; } }
   if (['ShiftLeft', 'ShiftRight', 'KeyK'].includes(e.code)) { input.roll = true; keys.c = 1; }
   if (e.code === 'KeyX' && !$('skip').hidden) skipScene();
+  if (e.code === 'KeyI' && !$('flip').hidden) STICK.flip();
   if (e.code === 'Escape' || e.code === 'KeyP') pause();
 });
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = 0; if (['Space', 'KeyJ', 'Enter', 'KeyE'].includes(e.code)) keys.a = 0; if (['ShiftLeft', 'ShiftRight', 'KeyK'].includes(e.code)) keys.c = 0; });
@@ -60,6 +61,16 @@ function readInput() {
   if (p) { if (Math.hypot(p.axes[0], p.axes[1]) > .2) { x += p.axes[0]; y -= p.axes[1]; } const b = (p.buttons[0].pressed ? 1 : 0) | (p.buttons[1].pressed || p.buttons[2].pressed ? 2 : 0), d = b & ~padWas; padWas = b; if (d & 1) { if (talk.open) talk.next(); else input.atk = true; } if (d & 2) input.roll = true; held = held || !!(b & 1); }
   const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } input.x = x; input.y = y; input.held = held;
 }
+
+/* ---------- the cockpit stick: pull back to climb, like a real one, until the player flips it ---------- */
+const STICK = {
+  inverted: true,
+  get y() { return this.inverted ? -input.y : input.y; },
+  hint() { const t = document.body.classList.contains('touch'); return this.inverted ? (t ? 'Pull down to climb, push up to dive.' : 'Down arrow climbs, up arrow dives.') : (t ? 'Push up to climb, pull down to dive.' : 'Up arrow climbs, down arrow dives.'); },
+  label() { $('flip2').textContent = this.inverted ? 'Flying: inverted' : 'Flying: normal'; },
+  flip() { this.inverted = !this.inverted; try { localStorage.setItem('jobquest-game-stick', this.inverted ? 'inverted' : 'direct'); } catch {} this.label(); SOUND.play('blip'); if (!$('flip').hidden) goal(this.hint()); }
+};
+try { STICK.inverted = localStorage.getItem('jobquest-game-stick') !== 'direct'; } catch {}
 
 /* ---------- game state, and story scripts that wait on game time ---------- */
 const G = { mode: 'title', run: 0, t: 0, slow: 0, lock: 0, foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null };
