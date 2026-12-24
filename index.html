@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.19.1 (updates show up straight away)      ║
+║  JOBQUEST — Starter Edition  ·  v1.20.0 (JobQuest 2027)                      ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,8 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_20_0 JobQuest 2027: new loon logo without "The Unexpected", the year in  ║
+║          the top bar and page title, and new link preview pictures.          ║
 ║  v1_19_1 Game files and splash pictures carry a version in their address,    ║
 ║          so browsers stop showing saved old copies after an update.          ║
 ║  v1_19_0 Splash page: a scrolling map of the game's five chapters, with a    ║
@@ -640,28 +642,28 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.19.1">
-<meta name="jq-base" content="45">
+<meta name="jq-version" content="1.20.0">
+<meta name="jq-base" content="46">
 <meta name="jq-date" content="2026-12-24">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JobQuest — Job Search OS</title>
+<title>JobQuest 2027 — Job Search OS</title>
 
 <!-- Open Graph / iMessage / Slack / LinkedIn previews -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://jobquest.ryan-corcoran.com/">
 <meta property="og:site_name" content="JobQuest">
-<meta property="og:title" content="JobQuest — Job Search OS">
+<meta property="og:title" content="JobQuest 2027: The Next Chapter">
 <meta property="og:description" content="AI-powered job search OS. Tracker, networking CRM, fit analyzer, focus timer — one file, privately hosted. Built during the search.">
-<meta property="og:image" content="https://jobquest.ryan-corcoran.com/og-image.png">
+<meta property="og:image" content="https://jobquest.ryan-corcoran.com/og-image.png?v=2027">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="JobQuest — AI-powered job search OS by Ryan Corcoran">
+<meta property="og:image:alt" content="JobQuest 2027, The Next Chapter: the loon logo beside the job search dashboard">
 
 <!-- Twitter / X card -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="JobQuest — Job Search OS">
+<meta name="twitter:title" content="JobQuest 2027: The Next Chapter">
 <meta name="twitter:description" content="AI-powered job search OS. Tracker, networking CRM, fit analyzer, focus timer — one file, privately hosted. Built during the search.">
-<meta name="twitter:image" content="https://jobquest.ryan-corcoran.com/og-image.png">
+<meta name="twitter:image" content="https://jobquest.ryan-corcoran.com/og-image.png?v=2027">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E8F1F8'/%3E%3Cpolygon points='16,3 17.8,10.2 24.5,7.5 20.5,13.5 27.5,15.5 20.5,17.5 24.5,23.5 17.8,20.8 16,28 14.2,20.8 7.5,23.5 11.5,17.5 4.5,15.5 11.5,13.5 7.5,7.5 14.2,10.2' fill='%231C3347'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -837,7 +839,7 @@
   #nav .nav-game { display: flex; align-items: center; justify-content: center; width: 34px; height: 44px; flex-shrink: 0; border-radius: 7px; color: rgba(111,207,151,0.6); transition: color .15s; }
   #nav .nav-game:hover { color: #E8C97A; }
   #nav .brand-name { font-size: 17px; font-weight: 600; color: #E8F1F8; letter-spacing: -.2px; }
-  #nav .brand-year { font-size: 10px; color: rgba(111,207,151,0.45); letter-spacing: .06em; margin-left: 2px; }
+  #nav .brand-year { font-size: 14px; font-weight: 800; font-style: italic; color: #E6B65C; margin-left: 5px; }
 
   #nav .portfolio-link {
     font-size: 10px; letter-spacing: .07em; text-transform: uppercase;
@@ -1048,8 +1050,9 @@
 
     /* Nav: stay one tidy row, let tabs scroll horizontally */
     #nav { padding: 0 10px; gap: 6px; }
-    #nav .brand-year { display: none; }
-    #nav .brand-name { font-size: 14px; }
+    #nav .brand { position: relative; }
+    #nav .brand-year { position: absolute; right: 0; bottom: 1px; margin: 0; font-size: 11px; line-height: 1; }
+    #nav .brand-name { font-size: 14px; transform: translateY(-7px); }
     #sync-status { display: none; }
     #nav-version { display: none; }
     #nav .portfolio-link { display: none; }
@@ -1170,6 +1173,7 @@
   .sp-nav { position:sticky; top:0; z-index:5; background:rgba(15,27,45,.82); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-bottom:1px solid rgba(255,255,255,.07); }
   .sp-nav .sp-wrap { height:58px; display:flex; align-items:center; gap:26px; }
   .sp-brand { display:flex; align-items:center; gap:10px; font-size:17px; font-weight:700; margin-right:auto; }
+  .sp-brand i { font-weight:800; color:var(--sp-gold); }
   .sp-nav a { color:var(--sp-mut); text-decoration:none; font-size:14.5px; padding:8px 0; }
   .sp-nav a:hover { color:var(--sp-tx); }
   .sp .sp-btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:48px; padding:12px 24px; border-radius:10px; font-family:inherit; font-size:15.5px; font-weight:600; line-height:1.2; cursor:pointer; text-decoration:none; color:var(--sp-tx); background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.22); transition:background .18s, border-color .18s; }
@@ -1334,7 +1338,7 @@
         <polygon points="16,2 18.2,10.5 26,7.5 21.5,14.5 30,16 21.5,17.5 26,24.5 18.2,21.5 16,30 13.8,21.5 6,24.5 10.5,17.5 2,16 10.5,14.5 6,7.5 13.8,10.5" fill="#E8F1F8"/>
       </svg>
     </button>
-    <span class="brand-name" onclick="showTab('board')" style="cursor:pointer" title="Back to Job Search HQ">JobQuest</span><span class="brand-year">2026</span>
+    <span class="brand-name" onclick="showTab('board')" style="cursor:pointer" title="Back to Job Search HQ">JobQuest</span><span class="brand-year">2027</span>
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex:1;justify-content:flex-end;min-width:0;align-self:center">
     <span id="nav-version" title="JobQuest version">v<span id="nav-version-val"></span></span>
@@ -1615,7 +1619,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.19.1';
+const APP_VERSION = '1.20.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10431,13 +10435,13 @@ function splashHtml(star, costTable, steps) {
   return `
   <div class="sp">
     <nav class="sp-nav" aria-label="Welcome"><div class="sp-wrap">
-      <div class="sp-brand"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="${star}" fill="#F4F8FC"/></svg>JobQuest</div>
+      <div class="sp-brand"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="${star}" fill="#F4F8FC"/></svg><span>JobQuest <i>2027</i></span></div>
       ${link('sp-features','Features')}${link('sp-start','Get started')}${link('sp-game','The game')}${link('sp-map','Game map')}
       <button class="sp-btn gold" onclick="startDemoTour()">${own ? 'Back to my search' : 'Take the tour'}</button>
     </div></nav>
 
     <header class="sp-hero"><div class="sp-wrap">
-      <div class="sp-top"><img class="sp-logo" src="splash/logo.webp" width="1100" height="817" alt="The Unexpected JobQuest, The Next Chapter: a loon with open wings in front of the Minneapolis skyline"><div>
+      <div class="sp-top"><img class="sp-logo" src="splash/logo.webp" width="1129" height="823" alt="JobQuest 2027, The Next Chapter: a loon with open wings in front of the Minneapolis skyline"><div>
       <div class="sp-eye">Your personal job-search OS</div>
       <h1>Run your whole job search <em>in one place.</em></h1>
       <p>Score a job against your own background, track every application, and keep up with the people who can help. You host it, you own it, and Claude does the reading.</p>
@@ -10494,7 +10498,7 @@ function splashHtml(star, costTable, steps) {
         <picture><source media="(max-width:820px)" srcset="splash/game-tall.webp"><img src="splash/game-wide.webp" width="1920" height="1000" alt="Three job seekers raise pen-shaped swords in a vast black-and-white arena, with armoured wolves behind" loading="lazy"></picture>
         <div class="veil"></div>
         <div class="sp-gtx"><div class="sp-wrap">
-          <h2 id="sp-game-h"><img src="splash/logo.webp" width="1100" height="817" alt="The Unexpected JobQuest" loading="lazy"><em>The Game</em></h2>
+          <h2 id="sp-game-h"><img src="splash/logo.webp" width="1129" height="823" alt="JobQuest 2027" loading="lazy"><em>The Game</em></h2>
           <p>Three heroes, one opening, and 2,480 other applicants. The job search as a 3D adventure.</p>
           ${GAME_URL ? `<div class="sp-cta"><a class="sp-btn gold" href="${GAME_URL}">Play the game</a><button class="sp-btn" onclick="splashGo('sp-map')">See the map</button></div>` : `<span class="sp-soon">Coming soon</span>`}
         </div></div>
