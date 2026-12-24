@@ -52,7 +52,7 @@ h1 small{display:block;font-size:.42em;letter-spacing:0;margin-top:.28em;color:v
 .touch #meter{bottom:158px}
 #stick{position:fixed;width:124px;height:124px;margin:-62px;border-radius:50%;background:rgba(255,246,228,.14);border:2px solid rgba(255,246,228,.4);pointer-events:none;opacity:0;transition:opacity .12s}#stick.on{opacity:1}#stick i{position:absolute;inset:35px;border-radius:50%;background:rgba(255,246,228,.75)}
 [data-mode=title] #stick,.talking #stick,.talking #atk,.talking #roll,.talking #meter,.talking #prompt{opacity:0}
-#floats{position:fixed;inset:0;pointer-events:none;overflow:hidden}#floats span{position:absolute;left:0;top:0;font:400 23px/1.05 var(--disp);white-space:nowrap;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 10px rgba(0,0,0,.5)}#floats .red{color:#ff8d8d}#floats .gold{color:#ffdc72;font-size:28px}#floats .bark{font:700 15px/1.2 var(--body);background:var(--paper);color:var(--ink);text-shadow:none;padding:6px 11px;border-radius:10px;white-space:normal;max-width:210px;width:max-content;text-align:center}
+#floats{position:fixed;inset:0;pointer-events:none;overflow:hidden}#floats span{position:absolute;left:0;top:0;font:400 23px/1.05 var(--disp);white-space:nowrap;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 10px rgba(0,0,0,.5)}#floats .red{color:#ff8d8d}#floats .gold{color:#ffdc72;font-size:28px}
 [data-mode=title] #floats,[data-mode=end] #floats{display:none}
 
 #talk{position:fixed;left:50%;bottom:max(20px,3vh);transform:translateX(-50%);width:min(720px,calc(100vw - 28px));color:var(--paper);border-radius:20px;padding:19px 26px 24px;font-size:20px;line-height:1.3;animation:up .16s;cursor:pointer;min-height:112px}
@@ -102,3 +102,8 @@ h1 img{display:block;width:min(100%,30vh,330px);height:auto;margin:0 auto;filter
 #home{position:absolute;z-index:2;right:max(16px,var(--sr));top:max(14px,var(--st));display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;background:rgba(7,18,31,.55);color:var(--soft);font:600 14px/1 var(--body);text-decoration:none}#home:hover{color:#fff}@media(max-aspect-ratio:1/1){#home{font-size:0;gap:0;padding:0 13px}}
 @media(max-width:480px){#hearts{gap:3px}#hearts svg{width:22px}}
 @media(max-aspect-ratio:1/1) and (max-height:640px){#title #glass{grid-template-rows:auto minmax(200px,1fr) auto}#title h1 img{width:16vh}#hline{min-height:0}}
+/* quotes from the crowd, rivals and enemies: a quiet box under the goal, never over the action */
+#quote{position:relative;width:fit-content;max-width:min(230px,56vw);margin:10px 0 0 -3px;padding:7px 12px 8px 14px;border-left:3px solid var(--gold);border-radius:4px 10px 10px 4px;background:rgba(7,18,31,.62);opacity:0;transform:translateX(-12px);transition:opacity .35s,transform .35s}#quote.on{opacity:1;transform:none}.talking #quote{opacity:0}
+#qw{display:block;font:600 11.5px/1.2 var(--body);color:var(--soft);margin-bottom:2px}#qw:empty{display:none}#qt{display:block;font:italic 400 16px/1.2 var(--disp);color:var(--paper);text-wrap:balance}#qt::before{content:"\201C"}#qt::after{content:"\201D"}
+/* the space shooter keeps its middle clear: bars go to the bottom left, and Fins is the only button */
+#hud.low #roll,.touch .touchonly[hidden]{display:none!important}#hud.low #meter,#hud.low #boss{left:max(18px,var(--sl));top:auto;bottom:calc(26px + var(--sb));margin:0;transform:none;text-align:left;width:min(300px,calc(100vw - 170px))}#hud.low #boss{font-size:21px}
