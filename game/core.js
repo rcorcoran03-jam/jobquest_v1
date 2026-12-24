@@ -35,6 +35,9 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 if (matchMedia('(pointer:coarse)').matches) document.body.classList.add('touch');
 addEventListener('pointerdown', e => { document.body.classList.toggle('touch', e.pointerType === 'touch'); }, true);
 function bindTouch() {
+  // no pinch or double-tap zoom: two thumbs on the glass is how the game is played
+  const still = e => { if (e.cancelable && (e.touches.length > 1 || (G.mode === 'play' && !e.target.closest('#talk, #pause, #skips')))) e.preventDefault(); };
+  for (const n of ['touchstart', 'touchmove']) document.addEventListener(n, still, { passive: false }); for (const n of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(n, e => e.preventDefault(), { passive: false });
   const v = $('view'), pad = $('stick');
   v.addEventListener('pointerdown', e => {
     if (G.mode !== 'play') return;
