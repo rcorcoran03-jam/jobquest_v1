@@ -115,6 +115,7 @@ A clean run prints `OK:` for every block. Any syntax error prints the line numbe
 - Do not rename `functions/api/claude.js` or move it out of `functions/api/`.
 - Do not introduce a build step or package.json unless explicitly asked.
 - Do not bump the version number without also updating the inline manifest box and meta tags.
+- Do not change a file in `game/` without raising the `?v=` stamps in `game/index.html` (the command is in a comment there). Browsers keep the old file for hours otherwise. Splash pictures use `APP_VERSION` for the same reason.
 - Do not push to `main` without the user's explicit go-ahead in that session — see Workflow section above.
 - Do not treat any other local folder (e.g. `~/Documents/jobquest-dev`) as a working copy of this project. If one exists, its contents may be stale — diff before trusting it.
 

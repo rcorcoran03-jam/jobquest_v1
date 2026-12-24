@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.19.0 (the game map on the splash page)    ║
+║  JOBQUEST — Starter Edition  ·  v1.19.1 (updates show up straight away)      ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,8 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_19_1 Game files and splash pictures carry a version in their address,    ║
+║          so browsers stop showing saved old copies after an update.          ║
 ║  v1_19_0 Splash page: a scrolling map of the game's five chapters, with a    ║
 ║          picture, a line from the game and an icon for each style of play.   ║
 ║          GAME_STYLES and GAME_MAP hold it all; replaces the picture strip.   ║
@@ -638,8 +640,8 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.19.0">
-<meta name="jq-base" content="44">
+<meta name="jq-version" content="1.19.1">
+<meta name="jq-base" content="45">
 <meta name="jq-date" content="2026-12-24">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest — Job Search OS</title>
@@ -1613,7 +1615,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.19.0';
+const APP_VERSION = '1.19.1';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10687,7 +10689,7 @@ function renderSetupWizard() {
 
   // ── STAGE: WELCOME ──
   if (stage === 'welcome') {
-    wz.innerHTML = splashHtml(STAR, costTable, STEPS);
+    wz.innerHTML = splashHtml(STAR, costTable, STEPS).replace(/(splash\/[\w-]+\.webp)/g, '$1?v=' + APP_VERSION);
     wz.style.display = 'block';
     return;
   }
