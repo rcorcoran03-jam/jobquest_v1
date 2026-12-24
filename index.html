@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.17.0 (weekly slide matches the .pptx)     ║
+║  JOBQUEST — Starter Edition  ·  v1.18.0 (new splash page)                    ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,11 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_18_0 New welcome screen: a scrolling splash in the style of              ║
+║          ryan-corcoran.com. Features first, then the live tour and the setup ║
+║          guide, then JobQuest - The Game. splashHtml() builds it; pictures are║
+║          in /splash, with the loon logo.                                     ║
+║          The game shows "Coming soon" until GAME_URL is set.                 ║
 ║  v1_17_0 The weekly deck now matches the Job Search Weekly .pptx: HQ's       ║
 ║          header on white, Network, Applications and Other actionables across ║
 ║          the top, Summary and Next steps beneath, five one-line rows per     ║
@@ -623,9 +628,9 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.17.0">
-<meta name="jq-base" content="39">
-<meta name="jq-date" content="2026-12-11">
+<meta name="jq-version" content="1.18.0">
+<meta name="jq-base" content="40">
+<meta name="jq-date" content="2026-12-24">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest — Job Search OS</title>
 
@@ -650,6 +655,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
     :root {
     /* ── Navy backgrounds ── */
@@ -1127,6 +1133,115 @@
       padding: 6px 8px !important;
     }
   }
+
+  /* ── SPLASH (v1_18_0): the welcome screen. Scoped to .sp so none of it can
+     reach the app. Colours follow ryan-corcoran.com. ── */
+  .sp { position:relative; z-index:1; --sp-bg:#0F1B2D; --sp-panel:#162030; --sp-line:rgba(255,255,255,.12); --sp-tx:#E8F2F8; --sp-mut:#A3BDCC; --sp-gold:#E8C97A; --sp-rose:#DDA8B0; --sp-sky:#8FC0E0;
+    background:var(--sp-bg); color:var(--sp-tx); font-family:'DM Sans','Avenir Next','Avenir',system-ui,sans-serif; font-size:16px; line-height:1.65; overflow-x:clip; }
+  .sp img { display:block; width:100%; height:auto; }
+  .sp h1, .sp h2, .sp h3 { font-family:'DM Serif Display',Georgia,serif; font-weight:400; letter-spacing:-.015em; line-height:1.08; text-wrap:balance; }
+  .sp h1 { font-size:clamp(42px,6.6vw,84px); }
+  .sp h2 { font-size:clamp(34px,4.6vw,58px); }
+  .sp h3 { font-size:clamp(25px,2.5vw,32px); line-height:1.15; }
+  .sp h1 em, .sp h2 em { display:block; color:var(--sp-sky); }
+  .sp p { color:var(--sp-mut); text-wrap:pretty; }
+  .sp-wrap { width:min(1160px,100% - 48px); margin:0 auto; }
+  .sp-eye { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:600; letter-spacing:.13em; text-transform:uppercase; color:var(--sp-rose); margin-bottom:18px; }
+  .sp-eye::before { content:''; width:24px; height:1px; background:currentColor; }
+  .sp-nav { position:sticky; top:0; z-index:5; background:rgba(15,27,45,.82); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-bottom:1px solid rgba(255,255,255,.07); }
+  .sp-nav .sp-wrap { height:58px; display:flex; align-items:center; gap:26px; }
+  .sp-brand { display:flex; align-items:center; gap:10px; font-size:17px; font-weight:700; margin-right:auto; }
+  .sp-nav a { color:var(--sp-mut); text-decoration:none; font-size:14.5px; padding:8px 0; }
+  .sp-nav a:hover { color:var(--sp-tx); }
+  .sp .sp-btn { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:48px; padding:12px 24px; border-radius:10px; font-family:inherit; font-size:15.5px; font-weight:600; line-height:1.2; cursor:pointer; text-decoration:none; color:var(--sp-tx); background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.22); transition:background .18s, border-color .18s; }
+  .sp .sp-btn:hover { background:rgba(255,255,255,.11); }
+  .sp .sp-btn.gold { background:var(--sp-gold); border-color:var(--sp-gold); color:#14202F; }
+  .sp .sp-btn.gold:hover { background:#F3DB9C; }
+  .sp-nav .sp-btn { min-height:38px; padding:7px 16px; font-size:14px; }
+  .sp-cta { display:flex; flex-wrap:wrap; gap:12px; margin-top:30px; }
+  .sp-hero { padding:clamp(56px,9vh,104px) 0 0; background:radial-gradient(70% 60% at 72% 0%,rgba(107,163,200,.2),transparent 70%); }
+  .sp-hero p { font-size:clamp(17px,1.6vw,20px); max-width:37em; margin-top:24px; }
+  .sp-top { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(28px,4vw,64px); align-items:center; }
+  .sp-top h1 { font-size:clamp(40px,5.1vw,70px); }
+  .sp .sp-logo { order:2; filter:drop-shadow(0 0 46px rgba(143,192,224,.28)); }
+  .sp-shot { margin-top:clamp(44px,7vh,72px); border:1px solid var(--sp-line); border-bottom:0; border-radius:16px 16px 0 0; overflow:hidden; max-height:min(56vh,620px); box-shadow:0 -10px 80px rgba(91,158,201,.2); }
+  .sp-sec { padding:clamp(72px,11vh,124px) 0; border-top:1px solid rgba(255,255,255,.07); }
+  .sp-lead { font-size:18px; max-width:36em; margin-top:18px; }
+  .sp-feats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; margin-top:52px; }
+  .sp-card { display:flex; flex-direction:column; background:var(--sp-panel); border:1px solid var(--sp-line); border-top:2px solid var(--c); border-radius:14px; overflow:hidden; }
+  .sp-card > div { padding:30px 30px 28px; }
+  .sp-card p { margin-top:12px; font-size:16px; }
+  .sp-card ul { list-style:none; display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .sp-card li { font-size:13px; color:var(--c); border:1px solid color-mix(in srgb,var(--c) 45%,transparent); border-radius:99px; padding:3px 12px; }
+  .sp-pic { margin:auto 0 0 30px; border:1px solid var(--sp-line); border-width:1px 0 0 1px; border-radius:12px 0 0 0; overflow:hidden; }
+  .sp-pic img { height:330px; object-fit:cover; object-position:left top; }
+  .sp-card.wide { grid-column:1/-1; display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); align-items:center; }
+  .sp-card.wide > div { padding:40px; }
+  .sp-card.wide figure { padding:36px 36px 36px 0; margin:0; }
+  .sp-card.wide figure img { border:1px solid var(--sp-line); border-radius:12px; }
+  .sp figcaption { font-size:13px; color:#8BAABB; margin-top:10px; }
+  .sp-also { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; margin-top:44px; }
+  .sp-also b { display:block; font-size:16.5px; }
+  .sp-also p { font-size:15px; margin-top:4px; }
+  .sp-start { background:linear-gradient(180deg,#14253A,#0F1B2D); }
+  .sp-tour { position:relative; display:block; width:100%; padding:0; margin-top:48px; border:1px solid var(--sp-line); border-radius:16px; overflow:hidden; cursor:pointer; background:#0C1826; color:inherit; font-family:inherit; text-align:left; }
+  .sp .sp-tour img { height:clamp(320px,52vh,500px); object-fit:cover; object-position:50% 0; opacity:.42; transition:opacity .3s; }
+  .sp-tour:hover img { opacity:.6; }
+  .sp-tour span.in { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:20px; text-align:center; background:radial-gradient(closest-side,rgba(12,24,38,.82),transparent); }
+  .sp-play { width:84px; height:84px; border-radius:50%; background:var(--sp-gold); display:grid; place-items:center; box-shadow:0 0 0 12px rgba(232,201,122,.16); transition:transform .2s; }
+  .sp-tour:hover .sp-play { transform:scale(1.06); }
+  .sp-tour strong { font-family:'DM Serif Display',Georgia,serif; font-weight:400; font-size:clamp(28px,3.4vw,40px); line-height:1.1; }
+  .sp-tour small { font-size:16px; color:#C6D8E3; }
+  .sp-own { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(32px,5vw,72px); margin-top:72px; align-items:start; }
+  .sp-own p { margin-top:14px; }
+  .sp-own details { margin-top:24px; border-top:1px solid var(--sp-line); padding-top:16px; }
+  .sp-own summary { cursor:pointer; font-weight:600; font-size:15.5px; padding:4px 0; }
+  .sp-own details > div { --faint:#8BAABB; --muted:#8BAABB; margin-top:14px; font-size:14px; }
+  .sp-steps { list-style:none; counter-reset:s; }
+  .sp-steps li { counter-increment:s; display:flex; gap:16px; align-items:baseline; padding:15px 0; border-bottom:1px solid var(--sp-line); font-size:17px; }
+  .sp-steps li::before { content:counter(s); font-family:'DM Serif Display',Georgia,serif; font-size:23px; color:var(--sp-gold); width:20px; flex:none; }
+  .sp-link { background:none; border:0; padding:0; color:var(--sp-sky); text-decoration:underline; text-underline-offset:3px; font:inherit; cursor:pointer; }
+  .sp-game { position:relative; background:#0A1522; }
+  .sp-game picture img { height:min(100vh,1000px); height:min(100svh,1000px); min-height:600px; object-fit:cover; object-position:72% 60%; }
+  .sp-game .veil { position:absolute; inset:0; background:linear-gradient(90deg,rgba(9,20,34,.9),rgba(9,20,34,.6) 34%,transparent 60%), linear-gradient(180deg,var(--sp-bg),transparent 16%,transparent 80%,#0A1522); }
+  .sp-gtx { position:absolute; inset:0; display:flex; align-items:center; }
+  .sp-gtx > div > * { max-width:480px; }
+  .sp-game h2 { font-size:clamp(34px,3.6vw,46px); }
+  .sp-game h2 img { width:min(400px,58vw,42vh); margin-left:-10px; filter:drop-shadow(0 6px 26px rgba(6,14,24,.75)); }
+  .sp-game h2 em { color:var(--sp-gold); margin-top:8px; }
+  .sp-game .sp-gtx p { font-size:18px; color:#D5E3EC; margin-top:18px; }
+  .sp-soon { display:inline-block; margin-top:26px; border:1px solid var(--sp-gold); color:var(--sp-gold); border-radius:99px; padding:8px 18px; font-size:14.5px; font-weight:600; background:rgba(9,20,34,.6); }
+  .sp-reel { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; padding:34px 0 90px; }
+  .sp-reel figure { position:relative; border-radius:12px; overflow:hidden; border:1px solid var(--sp-line); }
+  .sp-reel figcaption { position:absolute; inset:auto 0 0; margin:0; padding:38px 16px 12px; font-size:15.5px; font-weight:600; color:#fff; background:linear-gradient(transparent,rgba(6,14,24,.88)); }
+  .sp-foot { border-top:1px solid rgba(255,255,255,.07); padding:28px 0 40px; font-size:14.5px; color:var(--sp-mut); }
+  .sp-foot .sp-wrap { display:flex; flex-wrap:wrap; gap:10px 28px; align-items:center; }
+  .sp-foot a { color:var(--sp-tx); }
+  .sp-foot span { margin-right:auto; }
+  .sp section { scroll-margin-top:58px; }
+  @media (max-width:820px) {
+    .sp-wrap { width:calc(100% - 40px); }
+    .sp-nav a { display:none; }
+    .sp-hero { padding-top:32px; }
+    .sp-top { grid-template-columns:minmax(0,1fr); gap:26px; }
+    .sp .sp-logo { order:0; width:min(340px,88%); margin:0 auto; }
+    .sp-feats, .sp-own { grid-template-columns:minmax(0,1fr); }
+    .sp-card.wide { display:flex; align-items:stretch; }
+    .sp-card > div, .sp-card.wide > div { padding:26px 22px 24px; }
+    .sp-card.wide figure { padding:0 14px 18px; }
+    .sp-pic { margin-left:22px; }
+    .sp-also { grid-template-columns:minmax(0,1fr); gap:20px; }
+    .sp-shot { max-height:none; }
+    .sp-game .veil { background:linear-gradient(180deg,var(--sp-bg),rgba(9,20,34,.86) 24%,rgba(9,20,34,.78) 42%,transparent 62%,transparent 86%,#0A1522); }
+    .sp-game picture img { object-position:50% 100%; min-height:680px; }
+    .sp-gtx { align-items:flex-start; padding-top:44px; }
+    .sp-game h2 img { width:min(210px,54vw); }
+    .sp-game .sp-gtx p { margin-top:8px; font-size:17px; line-height:1.5; }
+    .sp-soon { margin-top:16px; }
+    .sp-reel { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; margin-right:-20px; padding:24px 20px 64px 0; }
+    .sp-reel figure { flex:0 0 78%; scroll-snap-align:start; }
+  }
+  @media (max-width:560px) { .sp-cta .sp-btn { width:100%; } .sp-pic img { height:300px; width:165%; max-width:none; } }
 </style>
 </head>
 <body>
@@ -1443,7 +1558,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.18.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10170,6 +10285,110 @@ function readWizardInputs() {
   };
 }
 
+// ── SPLASH (v1_18_0) ─────────────────────────────────────────────────────
+// The welcome screen: features, then the live tour and setup guide, then the
+// game. Pictures live in /splash (screenshots of the sample data in this file).
+// GAME_URL is empty until the game has a public home; set it and the "Coming
+// soon" label becomes a Play button.
+const GAME_URL = '';
+
+function splashGo(id) {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById(id)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+}
+
+function splashHtml(star, costTable, steps) {
+  const card = (c, title, text, tags, img, alt) => `
+    <article class="sp-card" style="--c:${c}">
+      <div><h3>${title}</h3><p>${text}</p><ul>${tags.map(t => `<li>${t}</li>`).join('')}</ul></div>
+      <div class="sp-pic" style="padding:0"><img src="splash/${img}.webp" alt="${alt}" loading="lazy"></div>
+    </article>`;
+  const scene = (img, label) => `<figure><img src="splash/game-${img}.webp" width="800" height="450" alt="" loading="lazy"><figcaption>${label}</figcaption></figure>`;
+  const link = (id, label) => `<a href="#${id}" onclick="event.preventDefault();splashGo('${id}')">${label}</a>`;
+  return `
+  <div class="sp">
+    <nav class="sp-nav" aria-label="Welcome"><div class="sp-wrap">
+      <div class="sp-brand"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="${star}" fill="#F4F8FC"/></svg>JobQuest</div>
+      ${link('sp-features','Features')}${link('sp-start','Get started')}${link('sp-game','The game')}
+      <button class="sp-btn gold" onclick="startDemoTour()">Take the tour</button>
+    </div></nav>
+
+    <header class="sp-hero"><div class="sp-wrap">
+      <div class="sp-top"><img class="sp-logo" src="splash/logo.webp" width="1100" height="817" alt="The Unexpected JobQuest, The Next Chapter: a loon with open wings in front of the Minneapolis skyline"><div>
+      <div class="sp-eye">Your personal job-search OS</div>
+      <h1>Run your whole job search <em>in one place.</em></h1>
+      <p>Score a job against your own background, track every application, and keep up with the people who can help. You host it, you own it, and Claude does the reading.</p>
+      <div class="sp-cta">
+        <button class="sp-btn gold" onclick="startDemoTour()">Take the live tour</button>
+        <button class="sp-btn" onclick="splashGo('sp-features')">See what it does</button>
+      </div></div></div>
+      <div class="sp-shot"><img src="splash/hq.webp" width="1500" height="981" alt="The JobQuest home screen: search stats, a job description analyzer and today's focus tasks, shown with sample data"></div>
+    </div></header>
+
+    <section class="sp-sec" id="sp-features"><div class="sp-wrap">
+      <div class="sp-eye">What it does</div>
+      <h2>Less time sorting. <em>More time talking to people.</em></h2>
+      <div class="sp-feats">
+        <article class="sp-card wide" style="--c:#E8C97A">
+          <div><h3>Know if a job fits before you apply</h3>
+          <p>Paste a job description. Claude compares it with your profile and gives you a fit score out of 10, the red flags, a pay check and recent company news. Save it to your tracker in one click.</p>
+          <ul><li>Fit score</li><li>Red flags</li><li>Pay check</li><li>Company news</li></ul></div>
+          <figure><img src="splash/fit.webp" width="1200" height="865" alt="A sample analysis: fit score 8 out of 10, two red flags, and a short explanation" loading="lazy"><figcaption>Sample result for a made-up company</figcaption></figure>
+        </article>
+        ${card('#8FC0E0','See every application at a glance','Follow each role from saved to final round, with its priority, fit score, notes and next step.',['Stages','Priorities','Excel export'],'tracker','The application tracker with sample roles grouped by priority')}
+        ${card('#7ADDD0','Keep your network warm','See who is due for a hello and who is in your corner, then let Claude draft the message.',['Champions','Follow-ups','Drafted outreach'],'network','The networking list with sample contacts and follow-up dates')}
+      </div>
+      <div class="sp-also">
+        <div><b>Focus timer and daily tasks</b><p>Work in 25-minute sessions, with water and stretch reminders built in.</p></div>
+        <div><b>Job board search</b><p>Search the company job boards you have saved from one box.</p></div>
+        <div><b>Private backup</b><p>Your data stays in your browser, with an optional copy in your own private GitHub Gist.</p></div>
+      </div>
+    </div></section>
+
+    <section class="sp-sec sp-start" id="sp-start"><div class="sp-wrap">
+      <div class="sp-eye">Get started</div>
+      <h2>Try it first. <em>Then make it yours.</em></h2>
+      <p class="sp-lead">The tour opens the real app filled with a sample job search, so you can click anything.</p>
+      <button class="sp-tour" onclick="startDemoTour()">
+        <img src="splash/hq.webp" alt="" loading="lazy">
+        <span class="in"><span class="sp-play"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="#14202F"/></svg></span>
+        <strong>Start the live tour</strong><small>No signup. Sample data only.</small></span>
+      </button>
+      <div class="sp-own">
+        <div>
+          <h3>Set up your own copy</h3>
+          <p>It takes about 20 minutes and is mostly free. The guide is written for people who have never used GitHub, Cloudflare or an API key, and you finish with a live web app you built yourself.</p>
+          <div class="sp-cta"><button class="sp-btn gold" onclick="wzGotoSetup()">Open the setup guide</button></div>
+          <p style="font-size:15px;margin-top:20px">Not ready to host it? <button class="sp-link" onclick="skipSetupForNow()">Use it here without the AI features</button>.</p>
+          <details><summary>What you sign up for, and what it costs</summary><div>${costTable}</div></details>
+        </div>
+        <ol class="sp-steps">${steps.map(s => `<li>${s.ov || s.t}</li>`).join('')}</ol>
+      </div>
+    </div></section>
+
+    <section class="sp-game" id="sp-game" aria-labelledby="sp-game-h">
+      <div style="position:relative">
+        <picture><source media="(max-width:820px)" srcset="splash/game-tall.webp"><img src="splash/game-wide.webp" width="1920" height="1000" alt="A job seeker in a dark blue suit raises a pen-shaped sword in a forest arena, with armoured wolves behind" loading="lazy"></picture>
+        <div class="veil"></div>
+        <div class="sp-gtx"><div class="sp-wrap">
+          <h2 id="sp-game-h"><img src="splash/logo.webp" width="1100" height="817" alt="The Unexpected JobQuest" loading="lazy"><em>The Game</em></h2>
+          <p>One dark blue suit, one steel pen, and 2,480 other applicants. The job search as a 3D adventure.</p>
+          ${GAME_URL ? `<div class="sp-cta"><a class="sp-btn gold" href="${GAME_URL}">Play the game</a></div>` : `<span class="sp-soon">Coming soon</span>`}
+        </div></div>
+      </div>
+      <div class="sp-wrap"><div class="sp-reel" tabindex="0" role="group" aria-label="Scenes from the game">
+        ${scene('escape','Outrun the wolves')}${scene('mine','Race past the résumé screeners')}${scene('summit','Learn AI skills on the summit')}${scene('flight','Fly a starship')}${scene('race','Race rival job seekers')}${scene('worm','Ride the sandworm')}
+      </div></div>
+    </section>
+
+    <footer class="sp-foot"><div class="sp-wrap">
+      <span>Built by <a href="https://ryan-corcoran.com" target="_blank" rel="noopener">Ryan Corcoran</a></span>
+      <a href="https://github.com/rcorcoran03-jam/jobquest_v1" target="_blank" rel="noopener">Source on GitHub</a>
+      <button class="sp-link" onclick="splashGo('sp-start')">Get started</button>
+    </div></footer>
+  </div>`;
+}
+
 function renderSetupWizard() {
   const p = _wizardDraft || EMPTY_PROFILE;
   const editing = hasProfile() && !_wizardGuide;
@@ -10273,14 +10492,6 @@ function renderSetupWizard() {
   ];
 
   // Compact numbered step used on the WELCOME overview (summary only, no toggles).
-  const overviewStep = (s) => `
-    <div style="display:flex;gap:12px;align-items:baseline;margin-bottom:11px">
-      <div style="flex-shrink:0;width:24px;height:24px;border-radius:50%;background:var(--amber-bg);border:1px solid var(--amber-dim);color:#E8C97A;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;font-family:var(--mono)">${s.n}</div>
-      <div style="min-width:0;font-size:13.5px;color:var(--tx);line-height:1.5">
-        <span style="font-weight:600">${s.ov || s.t}</span>${s.n==='4' ? ` <span style="font-size:11px;color:var(--sky-blue-light);font-weight:600;white-space:nowrap">— after your app is live</span>` : ''}
-      </div>
-    </div>`;
-
   // Expandable step used in SETUP stage: summary + "See more" reveals the full
   // walkthrough at once (collapsing is handled by the card-level button below).
   const setupStep = (s) => {
@@ -10357,54 +10568,7 @@ function renderSetupWizard() {
 
   // ── STAGE: WELCOME ──
   if (stage === 'welcome') {
-    wz.innerHTML = `${bg}
-      <div style="position:relative;z-index:1;max-width:820px;margin:0 auto;padding:40px 22px 70px">
-        ${wzChevronNav('welcome')}
-        <div style="position:relative;border:1px solid rgba(91,160,210,0.20);border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#0D2033 0%,#1C3A50 100%);padding:30px 30px 32px;margin-bottom:26px">
-          <svg width="72" height="72" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" style="position:absolute;top:20px;right:22px;filter:drop-shadow(2px 2px 0px #C4607A);opacity:0.9;pointer-events:none"><path d="${STAR}" fill="#F4F8FC"/></svg>
-          <div style="display:flex;align-items:center;gap:9px;margin-bottom:16px">
-            <span style="font-size:17px;font-weight:700;color:#F4F8FC;letter-spacing:.01em">JobQuest</span>
-            <span style="font-size:10px;color:var(--rose);border:1px solid var(--rose-deep);border-radius:10px;padding:1px 8px;letter-spacing:.04em">welcome</span>
-          </div>
-          <div style="font-size:10px;color:var(--rose);letter-spacing:.13em;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:7px">
-            <span style="display:inline-block;width:16px;height:1px;background:var(--rose-deep)"></span>your personal job-search OS
-          </div>
-          <h1 style="font-family:'DM Serif Display',Georgia,serif;font-size:42px;font-weight:400;font-style:italic;color:#F4F8FC;margin:0;line-height:1.08;letter-spacing:-.02em;max-width:600px">Run your whole job search in one place.</h1>
-          <button onclick="startDemoTour()" title="Open a fully populated demo — nothing saved" style="position:absolute;bottom:14px;right:16px;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--jade);background:var(--jade-pale);border:1px solid var(--jade-border);border-radius:999px;padding:4px 11px;cursor:pointer;z-index:2">▶ view live demo</button>
-        </div>
-        <div style="font-family:'DM Serif Display',Georgia,serif;font-style:italic;font-size:24px;color:var(--tx);line-height:1.2;margin:0 0 14px;padding-left:20px;max-width:680px">Built by you, for you, <span style="color:var(--gold)">with Claude.</span></div>
-        <p style="font-size:14px;color:var(--muted);line-height:1.75;margin:0 0 12px;padding-left:20px;max-width:680px">
-          JobQuest is a personal job-search OS you host, own, and customize yourself. A built-in <b style="color:var(--tx)">Claude-powered fit analyzer</b> scores any job description against your profile and funnels it straight to your <b style="color:var(--tx)">application tracker</b>, alongside a <b style="color:var(--tx)">networking CRM</b> — all running on infrastructure you build and control.
-        </p>
-        <p style="font-size:14px;color:var(--muted);line-height:1.75;margin:0 0 12px;padding-left:20px;max-width:680px">
-          But the bigger return is what you learn along the way. Getting this running walks you through hosting a live web app, editing code with AI, and deploying your own tools from scratch — foundational skills that matter more every week.
-        </p>
-        <p style="font-size:14px;color:var(--muted);line-height:1.75;margin:0;padding-left:20px;max-width:680px">
-          <b style="color:var(--tx)">New to GitHub, Cloudflare, or API keys?</b> That's exactly who this guide is written for. Most people going through it are seeing these tools for the first time. The walkthrough is in plain language, nothing here can break, and by the end you'll have built something real — and left with a clearer, more grounded sense of what AI can actually help you do.
-        </p>
-
-        <div class="card" style="margin:22px 0;border-color:var(--brd2);background:${CARD_BG}">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:6px">
-            <div style="font-family:'DM Serif Display',Georgia,serif;font-style:italic;font-size:18px;color:var(--tx)">What you're getting into</div>
-            <div style="font-size:11px;color:var(--faint)">~20 minutes, mostly free</div>
-          </div>
-          <div style="font-size:12.5px;color:var(--muted);line-height:1.7;margin-bottom:16px">Three quick free signups and a 5-minute deploy. Here's the whole path — you'll get the detailed walkthrough on the next screen.</div>
-
-          <div style="${WZ_LABEL};margin-bottom:7px">What you'll sign up for</div>
-          ${costTable}
-
-          <div style="height:1px;background:var(--brd);margin:18px 0"></div>
-
-          <div style="${WZ_LABEL};margin-bottom:11px">This guide will show you how to:</div>
-          ${STEPS.map(overviewStep).join('')}
-        </div>
-
-        <div class="row" style="gap:12px;flex-wrap:wrap;align-items:center">
-          <button onclick="wzGotoSetup()" class="amber" style="font-size:14px;padding:12px 26px;font-weight:600">Get started →</button>
-          <button onclick="startDemoTour()" style="font-size:13px;padding:11px 20px;font-weight:600;color:var(--sky-blue-light);border-color:var(--sky-blue-mid);background:var(--sky-blue-pale)">▶ Take a live tour</button>
-          <span style="font-size:12px;color:var(--faint);flex-basis:100%">Build your own, or take the tour first — explore a fully populated app with sample roles, contacts, and tools. No signup, nothing saved.</span>
-        </div>
-      </div>`;
+    wz.innerHTML = splashHtml(STAR, costTable, STEPS);
     wz.style.display = 'block';
     return;
   }
