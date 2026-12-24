@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>JobQuest - The Game</title>
-<meta name="description" content="The job search as a 3D adventure: one dark blue suit, one steel pen, and 2,480 other applicants. Free to play in the browser.">
+<meta name="description" content="The job search as a 3D adventure: three heroes, one opening, and 2,480 other applicants. Free to play in the browser.">
 <meta property="og:title" content="JobQuest - The Game">
-<meta property="og:description" content="One dark blue suit, one steel pen, and 2,480 other applicants.">
+<meta property="og:description" content="Three heroes, one opening, and 2,480 other applicants.">
 <meta property="og:image" content="https://jobquest.ryan-corcoran.com/splash/game-share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../splash/icon.png">
@@ -21,6 +21,7 @@
 <section id="title"><div id="glass">
   <h1><img data-brand="logo" width="960" height="713" alt="The Unexpected JobQuest, The Next Chapter"><small>The Game</small></h1>
   <div id="menu"><p id="lede">One dark blue suit, one steel pen, and 2,480 other applicants.</p>
+  <div id="pick" role="group" aria-label="Choose your applicant"></div>
   <div id="starts"><button id="go" class="big">Begin the quest</button><button id="fresh" hidden>Start over</button></div>
   <ul class="keyonly"><li><kbd>W A S D</kbd>to move</li><li><kbd>Space</kbd>to strike and talk</li><li><kbd>Shift</kbd>to roll</li><li><kbd>X</kbd>to skip a scene</li></ul>
   <p class="touchonly hint">Slide your left thumb to move. Strike also talks and takes. Best with sound on.</p></div>
@@ -51,6 +52,7 @@
 <script src="core.js"></script>
 <script src="look.js"></script>
 <script src="models.js"></script>
+<script src="heroes.js"></script>
 <script src="fleet.js"></script>
 <script src="trail.js"></script>
 <script src="play.js"></script>

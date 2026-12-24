@@ -9,9 +9,9 @@ function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s
 const STILL = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- save: chapter, relics and tallies, kept in this browser only ---------- */
-const FRESH = () => ({ ch: 0, stage: 0, best: 0, relics: {}, stance: -1, time: 0, falls: 0, foes: 0, chips: 0, rough: false, race: 0, done: false });
+const FRESH = () => ({ ch: 0, stage: 0, best: 0, relics: {}, stance: -1, time: 0, falls: 0, foes: 0, chips: 0, rough: false, race: 0, done: false, hero: 'ryan' });
 let S = FRESH();
-try { S = Object.assign(FRESH(), JSON.parse(localStorage.getItem('jobquest-game') || '{}')); } catch {}
+try { const was = JSON.parse(localStorage.getItem('jobquest-game') || '{}'); if (!was.hero && (was.ch || was.stage)) was.hero = 'blue'; /* a quest begun before there was a choice */ S = Object.assign(FRESH(), was); } catch {}
 function save() { try { localStorage.setItem('jobquest-game', JSON.stringify(S)); } catch {} }
 
 /* ---------- input: keyboard, touch and gamepad all write to the same place ---------- */
