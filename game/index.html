@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Serif+Display:ital@0;1&family=Nunito+Sans:wght@500;700;800&display=swap">
 <!-- Browsers keep game files for hours, so the address has to change when a file does. After any change in game/, raise every ?v= here:
      sed -i 's/?v=[0-9.]*"/?v=NEW"/' game/index.html -->
-<link rel="stylesheet" href="game.css?v=1.20.0">
+<link rel="stylesheet" href="game.css?v=1.20.1">
 </head>
 <body data-mode="title">
 <canvas id="view" aria-label="Game view"></canvas>
@@ -32,7 +32,7 @@
 <nav id="chapters" class="trail" aria-label="Chapters"></nav></section>
 
 <div id="hud">
-  <div id="top"><div id="hearts" role="img"></div><p id="goal" aria-live="polite"></p><p id="count"></p></div>
+  <div id="top"><div id="hearts" role="img"></div><p id="goal" aria-live="polite"></p><p id="count"></p><p id="quote"><span id="qw"></span><span id="qt"></span></p></div>
   <canvas id="map" width="228" height="228" hidden aria-label="Map of the labyrinth"></canvas>
   <div id="meter" hidden><span id="ml"></span><i><b id="mf"></b></i></div>
   <div id="boss" hidden><span id="bn"></span><i><b id="bf"></b></i></div>
@@ -52,23 +52,23 @@
 <p id="fail" hidden>This game needs 3D graphics (WebGL), which this browser has turned off. Try another browser or device.</p>
 
 <script src="three.min.js"></script>
-<script src="core.js?v=1.20.0"></script>
-<script src="look.js?v=1.20.0"></script>
-<script src="models.js?v=1.20.0"></script>
-<script src="heroes.js?v=1.20.0"></script>
-<script src="fleet.js?v=1.20.0"></script>
-<script src="trail.js?v=1.20.0"></script>
-<script src="play.js?v=1.20.0"></script>
-<script src="logos.js?v=1.20.0"></script>
-<script src="brand.js?v=1.20.0"></script>
-<script src="arena.js?v=1.20.0"></script>
-<script src="dash.js?v=1.20.0"></script>
-<script src="story1.js?v=1.20.0"></script>
-<script src="flight.js?v=1.20.0"></script>
-<script src="race.js?v=1.20.0"></script>
-<script src="mine.js?v=1.20.0"></script>
-<script src="kernel.js?v=1.20.0"></script>
-<script src="story2.js?v=1.20.0"></script>
+<script src="core.js?v=1.20.1"></script>
+<script src="look.js?v=1.20.1"></script>
+<script src="models.js?v=1.20.1"></script>
+<script src="heroes.js?v=1.20.1"></script>
+<script src="fleet.js?v=1.20.1"></script>
+<script src="trail.js?v=1.20.1"></script>
+<script src="play.js?v=1.20.1"></script>
+<script src="logos.js?v=1.20.1"></script>
+<script src="brand.js?v=1.20.1"></script>
+<script src="arena.js?v=1.20.1"></script>
+<script src="dash.js?v=1.20.1"></script>
+<script src="story1.js?v=1.20.1"></script>
+<script src="flight.js?v=1.20.1"></script>
+<script src="race.js?v=1.20.1"></script>
+<script src="mine.js?v=1.20.1"></script>
+<script src="kernel.js?v=1.20.1"></script>
+<script src="story2.js?v=1.20.1"></script>
 <script>BRAND.dress(); boot();</script>
 </body>
 </html>

@@ -43,7 +43,7 @@ const FLIGHT = (() => {
   }
   function spawn(q) {
     const k = CREW[q.kind], m = fleet(k.ship, k.size), o = { ...q, k, m, hp: k.hp, max: k.hp, x: q.p.a[0], y: q.p.a[1], z: FAR, mx: 0, my: 0, roll: 0, age: rand(0, 6), stay: k.stay || 0, timer: rand(.6, 1.4), flash: 0 }; m.rotation.order = 'YXZ'; add(m, o.x, o.y, o.z); f.foes.push(o);
-    if (q.kind === 'heavy') { meter(null); bossBar('The Applicant Tracker', o); } else if (Math.random() < (q.kind === 'gunship' ? 1 : .22)) float(one(BARKS), o.x * .4, f.cy + 5, SPOT, 'bark'); return o;
+    if (q.kind === 'heavy') { meter(null); bossBar('The Applicant Tracker', o); } else if (Math.random() < (q.kind === 'gunship' ? 1 : .22)) float(one(BARKS), o.x * .4, f.cy + 5, SPOT, 'bark', 'Ghost Fleet'); return o;
   }
   function stepFoes(dt) {
     f.clock += dt; while (f.queue.length && f.queue[0].t <= f.clock) spawn(f.queue.shift());

@@ -87,14 +87,23 @@ const talk = {
 async function say(who, ...lines) { const r = G.run; for (const l of lines) { await talk.show(who, l); if (r !== G.run) await new Promise(() => {}); } }
 async function ask(who, text, opts) { const r = G.run, i = await talk.show(who, text, opts); if (r !== G.run) await new Promise(() => {}); return i; }
 function goal(t) { const g = $('goal'); if (g.textContent === t) return; g.textContent = t; g.classList.remove('new'); void g.offsetWidth; g.classList.add('new'); }
-function banner(a, b) { $('ba').textContent = a; $('bb').textContent = b || ''; const e = $('banner'); e.className = ''; void e.offsetWidth; e.className = 'on'; }
+function banner(a, b) { quote.hush(); $('ba').textContent = a; $('bb').textContent = b || ''; const e = $('banner'); e.className = ''; void e.offsetWidth; e.className = 'on'; }
 function fade(on, white) { const f = $('fade'); f.className = (on ? 'on' : '') + (white ? ' white' : ''); return wait(.55); }
 
 /* short words that float up from a place in the world */
 const floats = [];
-function float(text, x, y, z, cls = '') { if (floats.length > 14) floats.shift().e.remove(); const e = document.createElement('span'); e.textContent = text; e.className = cls; $('floats').append(e); floats.push({ e, x, y, z, t: 0, life: cls === 'bark' ? 2.4 : 1.1 }); }
+function float(text, x, y, z, cls = '', who = '', must = false) { if (cls === 'bark') return quote.say(text, who, must); if (floats.length > 14) floats.shift().e.remove(); const e = document.createElement('span'); e.textContent = text; e.className = cls; $('floats').append(e); floats.push({ e, x, y, z, t: 0, life: 1.1 }); }
+/* things the world says out loud: one small box at the side, one at a time, with long gaps so it never covers the action */
+const quote = {
+  GAP: 22, t: 0, rest: 5, said: [],
+  say(text, who, must) { if (!must && (this.rest > 0 || this.said.includes(text))) return; this.said = [...this.said, text].slice(-6); this.t = 4; this.rest = this.GAP; $('qw').textContent = who; $('qt').textContent = text; $('quote').className = 'on'; },
+  step(dt) { this.rest -= dt; if (this.t > 0 && (this.t -= dt) <= 0) $('quote').className = ''; },
+  hush() { this.t = 0; this.rest = Math.max(this.rest, 5); $('quote').className = ''; },
+  clear() { this.t = 0; this.rest = 5; $('quote').className = ''; }
+};
 const PV = new T.Vector3();
 function stepFloats(dt, cam) {
+  quote.step(dt);
   for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; if (f.t > f.life) { f.e.remove(); floats.splice(i, 1); continue; } PV.set(f.x, f.y + f.t * .7, f.z).project(cam); const off = PV.z > 1, half = f.e.offsetWidth / 2 + 8; f.e.style.transform = `translate(${clamp((PV.x + 1) / 2 * innerWidth, half, innerWidth - half)}px,${(1 - PV.y) / 2 * innerHeight}px) translate(-50%,-50%)`; f.e.style.opacity = off ? 0 : Math.min(1, (f.life - f.t) * 3); }
 }
 
