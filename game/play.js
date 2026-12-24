@@ -64,6 +64,7 @@ function strike(r, arc, dmg) { for (const f of [...G.foes]) { if (f.dead || f.of
 function stepHero(dt) {
   const h = hero, spMax = TUNE.run * PERK.run() * (S.stance === 1 ? 1.1 : 1) * (G.pace || 1); for (const k of ['safe', 'cool', 'rollCool', 'combo', 'wantRoll', 'wantHit']) h[k] = Math.max(0, (h[k] || 0) - dt); const free = !G.lock && !h.dead && !h.walk;
   let ix = 0, iz = 0; if (free) { const f = Math.sin(V.yaw), c = Math.cos(V.yaw); ix = input.x * c - input.y * f; iz = -input.x * f - input.y * c; } const mag = Math.hypot(ix, iz), full = h.swingT || .3, busy = h.swing > 0 ? 1 - h.swing / full : 1;
+  { const w = wander(dt, free && mag > .5 && !nearestFoe(9), t => float(t, h.x, h.y + 2.4, h.z, 'gold')) * .9, x = ix; if (w) { ix = x * Math.cos(w) + iz * Math.sin(w); iz = iz * Math.cos(w) - x * Math.sin(w); } }
   if (h.walk) { const dx = h.walk.x - h.x, dz = h.walk.z - h.z, d = Math.hypot(dx, dz); if (d < .25) { h.walk = null; h.vx = h.vz = 0; } else { h.vx = dx / d * h.walk.sp; h.vz = dz / d * h.walk.sp; h.yaw += angDiff(Math.atan2(dx, dz), h.yaw) * ease(9, dt); } }
   if (free) {
     if (input.roll) h.wantRoll = TUNE.buffer; if (input.atk) { const a = nearAct(), f = nearestFoe(4.5); if (a && (!f || a.force)) { input.atk = false; keys.a = 0; h.charge = 0; h.wantHit = 0; a.fn(a); return; } h.wantHit = TUNE.buffer + .08; }
@@ -75,10 +76,10 @@ function stepHero(dt) {
     if (S.relics.fan && input.held && !G.noSword && h.roll <= 0) { const was = h.charge; h.charge += dt; if (was < TUNE.chargeT && h.charge >= TUNE.chargeT) SOUND.play('charge'); } else { if (h.charge >= TUNE.chargeT) { h.spin = .5; h.hit.clear(); SOUND.play('spin'); } h.charge = 0; }
   } else { h.wantHit = h.wantRoll = 0; h.charge = 0; }
   const near = free && !G.noSword && nearestFoe(4.2); h.guard = !!near; const sx = h.vx, sz = h.vz;
-  if (h.roll > 0) { h.roll -= dt; h.rollAge += dt; const v = TUNE.rollV * PERK.turn() * (S.relics.prop ? 1.25 : 1) * lerp(1.12, .72, h.rollAge / h.rollT); if (mag > .3) h.yaw += angDiff(Math.atan2(ix, iz), h.yaw) * ease(3.5, dt); h.vx = Math.sin(h.yaw) * v; h.vz = Math.cos(h.yaw) * v; }
+  if (h.roll > 0) { h.roll -= dt; h.rollAge += dt; const v = TUNE.rollV * PERK.roll() * (S.relics.prop ? 1.25 : 1) * lerp(1.12, .72, h.rollAge / h.rollT); if (mag > .3) h.yaw += angDiff(Math.atan2(ix, iz), h.yaw) * ease(3.5, dt); h.vx = Math.sin(h.yaw) * v; h.vz = Math.cos(h.yaw) * v; }
   else if (h.swing > 0) { h.yaw += angDiff(h.face, h.yaw) * ease(26, dt); const e = ease(8, dt), k = busy > .5 ? .62 : .22; h.vx = lerp(h.vx, ix * spMax * k, e); h.vz = lerp(h.vz, iz * spMax * k, e); }
   else if (h.spin > 0) { h.vx = lerp(h.vx, ix * spMax * .75, ease(9, dt)); h.vz = lerp(h.vz, iz * spMax * .75, ease(9, dt)); }
-  else if (!h.walk) { const e = ease((mag > .1 ? TUNE.accel : TUNE.brake) * PERK.turn(), dt), sp = spMax * (h.charge > .2 ? .6 : 1); h.vx = lerp(h.vx, ix * sp, e); h.vz = lerp(h.vz, iz * sp, e); if (mag > .12) h.yaw += angDiff(Math.atan2(ix, iz), h.yaw) * ease(TUNE.turn, dt); else if (near) h.yaw += angDiff(Math.atan2(near.x - h.x, near.z - h.z), h.yaw) * ease(9, dt); }
+  else if (!h.walk) { const e = ease((mag > .1 ? TUNE.accel : TUNE.brake) * PERK.focus(), dt), sp = spMax * (h.charge > .2 ? .6 : 1); h.vx = lerp(h.vx, ix * sp, e); h.vz = lerp(h.vz, iz * sp, e); if (mag > .12) h.yaw += angDiff(Math.atan2(ix, iz), h.yaw) * ease(TUNE.turn, dt); else if (near) h.yaw += angDiff(Math.atan2(near.x - h.x, near.z - h.z), h.yaw) * ease(9, dt); }
   if (h.dead) { h.vx *= .9; h.vz *= .9; h.dead += dt; }
   h.x += h.vx * dt; h.z += h.vz * dt; if (!h.ghost) collide(h, .42); const gy = G.H(h.x, h.z); h.y = h.air != null ? h.air : lerp(h.y, gy, ease(18, dt)); h.speed = Math.hypot(h.vx, h.vz);
   if (h.swing > 0) { const q = 1 - h.swing / h.swingT; if (q > .17 && q < .72) strike(TUNE.reach + (h.step === 2 ? .35 : 0), h.step === 2 ? 1 : TUNE.arc, PERK.hit() * (S.stance === 0 ? 1.5 : 1) * (h.step === 2 ? 1.5 : 1)); h.swing -= dt; } if (h.spin > 0) { strike(TUNE.spinR, 9, 2 * PERK.hit()); h.spin -= dt; }
