@@ -35,11 +35,11 @@ function collide(o, r) { for (const s of G.solids) { const dx = o.x - s.x, dz = 
 /* ---------- the hero ---------- */
 const maxHearts = () => TUNE.hearts + (S.relics.heart ? 1 : 0) + (S.stance === 2 ? 1 : 0);
 function makeHero(x, z, yaw = Math.PI) {
-  const m = person(S.ch >= 4 && S.stage >= 1 && S.stage < 5 ? HERO_DESERT : HERO), old = hero; hero = { x, z, y: G.H(x, z), yaw, vx: 0, vz: 0, m, hp: maxHearts(), safe: 0, swing: 0, side: 1, cool: 0, combo: 0, queue: false, roll: 0, rollCool: 0, charge: 0, spin: 0, still: 0, walk: null, dead: 0, pose: {}, hit: new Set(), sh: shade(.5), show: true };
+  const m = person(S.ch >= 4 && S.stage >= 1 && S.stage < 5 ? desertSuit() : outfit()), old = hero; hero = { x, z, y: G.H(x, z), yaw, vx: 0, vz: 0, m, hp: maxHearts(), safe: 0, swing: 0, side: 1, cool: 0, combo: 0, queue: false, roll: 0, rollCool: 0, charge: 0, spin: 0, still: 0, walk: null, dead: 0, pose: {}, hit: new Set(), sh: shade(.5), show: true };
   G.scene.add(m.root); hero.trail = ribbon(); hero.glow = halo('#ffe08a', 2.4, 0); G.scene.add(hero.glow); V.cut = true; void old;
 }
 /* the light a blade leaves behind it: the last few places its edge has been, joined up */
-function ribbon(n = 16) { const g = new T.BufferGeometry(), idx = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3)); const col = new Float32Array(n * 6); for (let i = 0; i < n; i++) { const k = (1 - i / (n - 1)) ** 1.6; col.set([.16 * k, .34 * k, k, .9 * k, 1.2 * k, 2 * k], i * 6); if (i) { const a = i * 2; idx.push(a - 2, a - 1, a, a - 1, a + 1, a); } } g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(idx); const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false })); m.frustumCulled = false; m.visible = false; G.scene.add(m); return { m, n, list: [] }; }
+function ribbon(n = 16) { const g = new T.BufferGeometry(), idx = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 6), 3)); const col = new Float32Array(n * 6), [r, g1, b] = who().trail; for (let i = 0; i < n; i++) { const k = (1 - i / (n - 1)) ** 1.6; col.set([r * k, g1 * k, b * k, (r + .74) * k, (g1 + .86) * k, (b + 1) * k], i * 6); if (i) { const a = i * 2; idx.push(a - 2, a - 1, a, a - 1, a + 1, a); } } g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setIndex(idx); const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: T.AdditiveBlending, side: T.DoubleSide, depthWrite: false })); m.frustumCulled = false; m.visible = false; G.scene.add(m); return { m, n, list: [] }; }
 const RA = V3(), RB = V3();
 function stepRibbon(t, who, live, dt) {
   if (!who.tip) { t.m.visible = false; return; } who.root.updateMatrixWorld(true); if (live) { who.base.getWorldPosition(RA); who.tip.getWorldPosition(RB); const last = t.list[0]; t.list.unshift([RA.clone(), RB.clone()]); if (last && last[1].distanceTo(RB) > .5) t.list.splice(1, 0, [last[0].clone().lerp(RA, .5), last[1].clone().lerp(RB, .5).sub(who.root.position).multiplyScalar(1.05).add(who.root.position)]); } else for (let i = 0; i < Math.max(1, Math.round(dt * 90)); i++) t.list.pop();
@@ -143,16 +143,16 @@ function stepShots(dt) {
 }
 
 /* ---------- camera ---------- */
-// inside a round room the camera stops at the wall and climbs instead, so it never ends up behind it
+// inside a closed room the camera stops at the wall and climbs instead, so it never ends up behind it
 function keepIn() {
-  const x = hero.x, z = hero.z, dx = P3.x - x, dz = P3.z - z, a = dx * dx + dz * dz, b = x * dx + z * dz, c = x * x + z * z - G.ring * G.ring;
-  const t = c >= 0 ? 0 : clamp((-b + Math.sqrt(b * b - a * c)) / a, 0, 1); P3.x = x + dx * t; P3.z = z + dz * t; P3.y += (1 - t) * V.dist * .55; const q = Math.max(t, .25); L3.x = x + (L3.x - x) * q; L3.z = z + (L3.z - z) * q; // close in, look at the hero rather than past them
+  const x = hero.x, z = hero.z, dx = P3.x - x, dz = P3.z - z, in1 = t => G.ring(x + dx * t, z + dz * t) <= 0; let t = 0, hi = 1;
+  if (in1(0)) for (let i = 0; i < 12; i++) { const m = (t + hi) / 2; if (in1(m)) t = m; else hi = m; } P3.x = x + dx * t; P3.z = z + dz * t; P3.y += (1 - t) * V.dist * .55; const q = Math.max(t, .25); L3.x = x + (L3.x - x) * q; L3.z = z + (L3.z - z) * q; // close in, look at the hero rather than past them
 }
 function stepCam(dt) {
   const tall = cam.aspect < 1, far = tall ? 1.22 : 1; let fov = V.fov + (tall ? 12 : 0), k = 9;
   if (V.shot) { P3.copy(V.shot.pos); L3.copy(V.shot.look); if (tall && !V.shot.exact) P3.sub(L3).multiplyScalar(1.35).add(L3); k = V.shot.k || 2.2; fov = V.shot.fov || fov; }
   else { const e = V.cut ? 1 : ease(8, dt); V.x = lerp(V.x, hero.x, e); V.y = lerp(V.y, hero.y, V.cut ? 1 : ease(4, dt)); V.z = lerp(V.z, hero.z, e); const f = Math.sin(V.yaw), c = Math.cos(V.yaw), d = V.dist * far, a = V.ahead; L3.set(V.x - f * a, V.y + V.up, V.z - c * a); P3.set(L3.x + f * d * Math.cos(V.pitch), L3.y + d * Math.sin(V.pitch), L3.z + c * d * Math.cos(V.pitch)); if (V.floor) P3.y = Math.max(P3.y, G.H(P3.x, P3.z) + 1.5); }
-  if (G.ring && !V.shot && Math.hypot(P3.x, P3.z) > G.ring) keepIn();
+  if (G.ring && !V.shot && G.ring(P3.x, P3.z) > 0) keepIn();
   const e = V.cut || (V.shot && V.shot.cut) ? 1 : ease(k, dt); if (V.shot) V.shot.cut = false; V.cut = false; camP.lerp(P3, e); camL.lerp(L3, e); cam.position.copy(camP); shake = Math.max(0, shake - dt * 1.4); if (shake && !STILL) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; }
   cam.lookAt(camL); if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, e); cam.updateProjectionMatrix(); } if (dome) dome.position.copy(cam.position);
   if (sun.castShadow) { sun.target.position.set(hero.x, hero.y, hero.z - 5); } else sun.target.position.set(0, 0, 0); sun.position.copy(sun.target.position).add(G.sunDir.clone().normalize().multiplyScalar(34));
@@ -175,7 +175,7 @@ function count(t) { $('count').textContent = t || ''; }
 /* ---------- running a chapter ---------- */
 const CH = [];
 function start(ch, st = 0) {
-  G.run++; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: 0, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty'); SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
+  G.run++; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty'); SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
   S.ch = ch; S.stage = st; S.best = Math.max(S.best, ch); if (G.mode !== 'title') save(); const c = CH[ch]; c.build(st); hudHearts(); $('goal').textContent = ''; $('chap').textContent = c.name; c.tick && G.ticks.push(c.tick); stepCam(.001);
   if (G.mode !== 'title') { G.mode = 'play'; screens(); const f = $('fade'); f.className = 'cut'; void f.offsetWidth; f.className = ''; c.script(st); }
 }
@@ -213,13 +213,13 @@ function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now 
 
 /* ---------- title and menus ---------- */
 function titleText() {
-  const went = S.ch > 0 || S.stage > 0; $('go').textContent = went ? 'Continue' : S.done ? 'Play again' : 'Begin the quest'; $('fresh').hidden = !went; TRAIL.show();
+  const went = S.ch > 0 || S.stage > 0; $('go').textContent = went ? 'Continue' : S.done ? 'Play again' : 'Begin the quest'; $('fresh').hidden = !went; TRAIL.show(); PICK.show();
 }
 function toTitle() { SOUND.quiet(false); SOUND.music(null); const c = S.ch, s = S.stage; G.mode = 'title'; start(0, 9); S.ch = c; S.stage = s; screens(); }
 async function boot() {
   try { renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); } catch { $('fail').hidden = false; $('title').style.display = 'none'; return; }
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.info.autoReset = true; FILM.init(); cam = new T.PerspectiveCamera(50, 1, .1, 900); addEventListener('resize', resize); resize(); bindTouch(); TRAIL.watch();
-  $('go').onclick = () => { if (S.done && !S.ch && !S.stage) return $('fresh').onclick(); SOUND.init(); G.mode = 'play'; start(S.ch, S.stage); }; $('fresh').onclick = () => { SOUND.init(); const b = S.best; S = FRESH(); S.best = b; G.mode = 'play'; start(0, 0); };
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.info.autoReset = true; FILM.init(); cam = new T.PerspectiveCamera(50, 1, .1, 900); addEventListener('resize', resize); resize(); bindTouch(); TRAIL.watch(); PICK.build();
+  $('go').onclick = () => { if (S.done && !S.ch && !S.stage) return $('fresh').onclick(); SOUND.init(); G.mode = 'play'; start(S.ch, S.stage); }; $('fresh').onclick = () => { SOUND.init(); const b = S.best, h = S.hero; S = FRESH(); S.best = b; S.hero = h; G.mode = 'play'; start(0, 0); };
   $('pause').onclick = pause; $('resume').onclick = resume; $('skip').onclick = () => { $('skip').blur(); skipScene(); }; $('jump').onclick = () => { const s = STORY[S.ch + '.' + S.stage]; $('jump').blur(); if (s && !skipping) start(s[1], s[2]); }; $('quit').onclick = toTitle; $('again').onclick = () => { G.mode = 'play'; start(S.ch, S.stage); }; $('dquit').onclick = toTitle; $('equit').onclick = toTitle; const mt = () => { $('mute').textContent = SOUND.muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', SOUND.muted); }; $('mute').onclick = () => { SOUND.toggle(); mt(); }; mt();
   // signs and banners are painted once, so give the lettering a moment to arrive
   try { await Promise.race([Promise.all(['400 40px "DM Serif Display"', '800 40px "Nunito Sans"', '500 40px "Nunito Sans"'].map(f => document.fonts.load(f)).concat(LOGOS.img.decode(), KERNEL.ready())), new Promise(r => setTimeout(r, 1500))]); } catch { /* the fallback faces will do */ }

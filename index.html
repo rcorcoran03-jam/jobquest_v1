@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.18.1 (the game is playable)               ║
+║  JOBQUEST — Starter Edition  ·  v1.18.2 (pick your hero in the game)         ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,8 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_18_2 The game: pick one of three heroes, and a black-and-white arena.    ║
+║          New game pictures on the splash page to match.                      ║
 ║  v1_18_1 JobQuest - The Game is playable at /game/, and the splash page's    ║
 ║          game section now has a Play button.                                 ║
 ║  v1_18_0 New welcome screen: a scrolling splash in the style of              ║
@@ -630,8 +632,8 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.18.1">
-<meta name="jq-base" content="41">
+<meta name="jq-version" content="1.18.2">
+<meta name="jq-base" content="42">
 <meta name="jq-date" content="2026-12-24">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest — Job Search OS</title>
@@ -10370,11 +10372,11 @@ function splashHtml(star, costTable, steps) {
 
     <section class="sp-game" id="sp-game" aria-labelledby="sp-game-h">
       <div style="position:relative">
-        <picture><source media="(max-width:820px)" srcset="splash/game-tall.webp"><img src="splash/game-wide.webp" width="1920" height="1000" alt="A job seeker in a dark blue suit raises a pen-shaped sword in a forest arena, with armoured wolves behind" loading="lazy"></picture>
+        <picture><source media="(max-width:820px)" srcset="splash/game-tall.webp"><img src="splash/game-wide.webp" width="1920" height="1000" alt="Three job seekers, in a dark blue suit, a black tux and a green tunic, raise pen-shaped swords in a vast black-and-white arena, with armoured wolves behind" loading="lazy"></picture>
         <div class="veil"></div>
         <div class="sp-gtx"><div class="sp-wrap">
           <h2 id="sp-game-h"><img src="splash/logo.webp" width="1100" height="817" alt="The Unexpected JobQuest" loading="lazy"><em>The Game</em></h2>
-          <p>One dark blue suit, one steel pen, and 2,480 other applicants. The job search as a 3D adventure.</p>
+          <p>Three heroes, one opening, and 2,480 other applicants. The job search as a 3D adventure.</p>
           ${GAME_URL ? `<div class="sp-cta"><a class="sp-btn gold" href="${GAME_URL}">Play the game</a></div>` : `<span class="sp-soon">Coming soon</span>`}
         </div></div>
       </div>
