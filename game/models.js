@@ -1,6 +1,6 @@
 /* Models. Everything is built from rounded shapes with painted vertex colours; look.js holds the materials. */
 const V3 = (x, y, z) => new T.Vector3(x, y, z);
-const SOFT = paint(64, 64, g => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.4, 'rgba(255,255,255,.45)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); });
+const SOFT = glow(64, 64, (x, y) => { const d = Math.hypot(x - .5, y - .5) * 2; return d < .4 ? 1 - d / .4 * .55 : .45 * Math.max(0, 1 - (d - .4) / .6); });
 const halo = (c, s, o = .8) => { const m = new T.Sprite(new T.SpriteMaterial({ map: SOFT, color: c, transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending })); m.scale.setScalar(s); return m; };
 
 /* shapes: every helper returns a placed geometry, and join() paints and merges a list of [geometry, colour];

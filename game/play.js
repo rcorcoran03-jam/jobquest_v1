@@ -143,10 +143,16 @@ function stepShots(dt) {
 }
 
 /* ---------- camera ---------- */
+// inside a round room the camera stops at the wall and climbs instead, so it never ends up behind it
+function keepIn() {
+  const x = hero.x, z = hero.z, dx = P3.x - x, dz = P3.z - z, a = dx * dx + dz * dz, b = x * dx + z * dz, c = x * x + z * z - G.ring * G.ring;
+  const t = c >= 0 ? 0 : clamp((-b + Math.sqrt(b * b - a * c)) / a, 0, 1); P3.x = x + dx * t; P3.z = z + dz * t; P3.y += (1 - t) * V.dist * .55; const q = Math.max(t, .25); L3.x = x + (L3.x - x) * q; L3.z = z + (L3.z - z) * q; // close in, look at the hero rather than past them
+}
 function stepCam(dt) {
   const tall = cam.aspect < 1, far = tall ? 1.22 : 1; let fov = V.fov + (tall ? 12 : 0), k = 9;
   if (V.shot) { P3.copy(V.shot.pos); L3.copy(V.shot.look); if (tall && !V.shot.exact) P3.sub(L3).multiplyScalar(1.35).add(L3); k = V.shot.k || 2.2; fov = V.shot.fov || fov; }
   else { const e = V.cut ? 1 : ease(8, dt); V.x = lerp(V.x, hero.x, e); V.y = lerp(V.y, hero.y, V.cut ? 1 : ease(4, dt)); V.z = lerp(V.z, hero.z, e); const f = Math.sin(V.yaw), c = Math.cos(V.yaw), d = V.dist * far, a = V.ahead; L3.set(V.x - f * a, V.y + V.up, V.z - c * a); P3.set(L3.x + f * d * Math.cos(V.pitch), L3.y + d * Math.sin(V.pitch), L3.z + c * d * Math.cos(V.pitch)); if (V.floor) P3.y = Math.max(P3.y, G.H(P3.x, P3.z) + 1.5); }
+  if (G.ring && !V.shot && Math.hypot(P3.x, P3.z) > G.ring) keepIn();
   const e = V.cut || (V.shot && V.shot.cut) ? 1 : ease(k, dt); if (V.shot) V.shot.cut = false; V.cut = false; camP.lerp(P3, e); camL.lerp(L3, e); cam.position.copy(camP); shake = Math.max(0, shake - dt * 1.4); if (shake && !STILL) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; }
   cam.lookAt(camL); if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, e); cam.updateProjectionMatrix(); } if (dome) dome.position.copy(cam.position);
   if (sun.castShadow) { sun.target.position.set(hero.x, hero.y, hero.z - 5); } else sun.target.position.set(0, 0, 0); sun.position.copy(sun.target.position).add(G.sunDir.clone().normalize().multiplyScalar(34));
@@ -169,7 +175,7 @@ function count(t) { $('count').textContent = t || ''; }
 /* ---------- running a chapter ---------- */
 const CH = [];
 function start(ch, st = 0) {
-  G.run++; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty'); SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
+  G.run++; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: 0, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty'); SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
   S.ch = ch; S.stage = st; S.best = Math.max(S.best, ch); if (G.mode !== 'title') save(); const c = CH[ch]; c.build(st); hudHearts(); $('goal').textContent = ''; $('chap').textContent = c.name; c.tick && G.ticks.push(c.tick); stepCam(.001);
   if (G.mode !== 'title') { G.mode = 'play'; screens(); const f = $('fade'); f.className = 'cut'; void f.offsetWidth; f.className = ''; c.script(st); }
 }
@@ -186,7 +192,7 @@ function step(dt) {
   const run = G.run; for (const f of [...G.ticks]) { const gone = f(dt); if (G.run !== run) break; if (gone) G.ticks = G.ticks.filter(q => q !== f); }
   input.atk = input.roll = false; stepBits(dt); stepCam(dt); stepFloats(dt, cam); hud(); skipButtons(dt);
 }
-function resize() { const w = innerWidth, h = innerHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * quality); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function resize() { const w = $('view').clientWidth, h = $('view').clientHeight; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * quality); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 /* ---------- skipping: a scene plays out at once, unseen; a story chapter can be left for the next piece of action ---------- */
 const STORY = { '1.0': ['Skip to the maze', 2, 1], '2.0': ['Skip to the maze', 2, 1], '3.0': ['Skip to the flight', 3, 1], '4.0': ['Skip to the race', 4, 5], '4.6': ['Skip to the duel', 4, 2], '4.1': ['Skip to the duel', 4, 2] };
 let skipping = false, sceneT = 0;

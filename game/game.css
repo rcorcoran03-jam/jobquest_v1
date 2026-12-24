@@ -84,3 +84,10 @@ h1 img{display:block;width:min(100%,30vh,330px);height:auto;margin:0 auto;filter
 @media(min-aspect-ratio:1/1) and (max-height:690px) and (min-height:481px){h1 img{width:108px}}
 @media(max-aspect-ratio:1/1) and (max-height:700px){h1 img{width:min(50vw,190px)}h1 small{font-size:23px}}
 @media(max-height:480px){h1{display:flex;align-items:center;justify-content:center;gap:14px}h1 img{width:84px;margin:0}h1 small{font-size:26px;margin:0}#end img{width:130px}}
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}html,body{overscroll-behavior:none}
+/* keep clear of the notch, the Dynamic Island and the home bar */
+#top{left:max(18px,var(--sl));top:max(14px,var(--st))}#pause{right:max(14px,var(--sr));top:max(14px,var(--st))}#skips,#map{right:max(14px,var(--sr))}#skips{top:calc(max(14px,var(--st)) + 54px)}
+#atk{right:max(22px,var(--sr));margin-bottom:var(--sb)}#roll{right:calc(max(22px,var(--sr)) + 112px);margin-bottom:var(--sb)}#talk{width:min(720px,calc(100vw - 28px - var(--sl) - var(--sr)));margin-bottom:var(--sb)}#meter{margin-bottom:var(--sb)}
+#title,.card{padding-left:max(24px,var(--sl));padding-right:max(24px,var(--sr))}
+@media(max-aspect-ratio:1/1){#title{padding-left:max(14px,var(--sl));padding-right:max(14px,var(--sr))}}
+@media(max-height:480px){#roll{right:calc(max(22px,var(--sr)) + 98px)}#title{padding-bottom:max(12px,var(--sb))}.skips #map{right:calc(max(14px,var(--sr)) + 158px)}}
