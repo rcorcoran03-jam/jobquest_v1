@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.18.3 (the game is one tap away)           ║
+║  JOBQUEST — Starter Edition  ·  v1.19.0 (the game map on the splash page)    ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,9 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_19_0 Splash page: a scrolling map of the game's five chapters, with a    ║
+║          picture, a line from the game and an icon for each style of play.   ║
+║          GAME_STYLES and GAME_MAP hold it all; replaces the picture strip.   ║
 ║  v1_18_3 Controller icon in the top bar opens the game; the star opens the   ║
 ║          welcome page. With your own data there, its tour buttons read "Back ║
 ║          to my search" and never load samples over it. APP_VERSION was stale.║
@@ -635,8 +638,8 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.18.3">
-<meta name="jq-base" content="43">
+<meta name="jq-version" content="1.19.0">
+<meta name="jq-base" content="44">
 <meta name="jq-date" content="2026-12-24">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest — Job Search OS</title>
@@ -1225,9 +1228,33 @@
   .sp-game h2 em { color:var(--sp-gold); margin-top:8px; }
   .sp-game .sp-gtx p { font-size:18px; color:#D5E3EC; margin-top:18px; }
   .sp-soon { display:inline-block; margin-top:26px; border:1px solid var(--sp-gold); color:var(--sp-gold); border-radius:99px; padding:8px 18px; font-size:14.5px; font-weight:600; background:rgba(9,20,34,.6); }
-  .sp-reel { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; padding:34px 0 90px; }
-  .sp-reel figure { position:relative; border-radius:12px; overflow:hidden; border:1px solid var(--sp-line); }
-  .sp-reel figcaption { position:absolute; inset:auto 0 0; margin:0; padding:38px 16px 12px; font-size:15.5px; font-weight:600; color:#fff; background:linear-gradient(transparent,rgba(6,14,24,.88)); }
+  /* the game map: each stop draws its own piece of one winding trail behind the icon */
+  .sp-map { background:#0A1522; }
+  .sp-maptop { padding:72px 0 84px; }
+  .sp-kinds { list-style:none; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-top:40px; }
+  .sp-kinds a { display:flex; align-items:center; gap:12px; height:100%; padding:12px 14px; border-radius:12px; border:1px solid var(--sp-line); background:var(--sp-panel); color:var(--sp-tx); text-decoration:none; font-size:15px; font-weight:600; line-height:1.25; }
+  .sp-kinds a:hover { border-color:var(--c); }
+  .sp-kinds svg { width:38px; height:38px; flex:none; }
+  .sp-ch { background:linear-gradient(180deg,#0A1522,var(--t) 22%,var(--t) 78%,#0A1522); padding:56px 0; }
+  .sp-ch ol { list-style:none; }
+  .sp .sp-cht { position:relative; text-align:center; font-size:clamp(27px,3.2vw,42px); max-width:18em; margin:0 auto; padding-bottom:26px; }
+  .sp-cht small { display:block; font-family:'DM Sans','Avenir Next','Avenir',system-ui,sans-serif; font-size:15px; font-weight:600; letter-spacing:0; color:var(--sp-gold); margin-bottom:8px; }
+  .sp-stop { position:relative; display:grid; grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr); align-items:center; padding:34px 0; scroll-margin-top:70px; }
+  .sp-way { position:absolute; left:50%; top:0; width:190px; height:100%; margin-left:-95px; overflow:visible; }
+  .sp-way path { fill:none; stroke:var(--sp-gold); stroke-width:3.5; stroke-dasharray:1 11; stroke-linecap:round; vector-effect:non-scaling-stroke; opacity:.8; }
+  .sp-medal { grid-area:1/2; justify-self:center; position:relative; width:116px; height:116px; border-radius:50%; display:grid; place-items:center; background:#0D1928; border:3px solid var(--c); box-shadow:0 0 0 9px color-mix(in srgb,var(--t) 82%,#000), 0 0 44px color-mix(in srgb,var(--c) 34%,transparent); }
+  .sp-medal svg { width:70px; height:70px; }
+  .sp-stop > img { grid-area:1/3; border-radius:14px; border:1px solid var(--sp-line); box-shadow:0 18px 44px rgba(0,0,0,.35); }
+  .sp-tx { grid-area:1/1; }
+  .flip > img { grid-area:1/1; } .flip > .sp-tx { grid-area:1/3; }
+  .sp-kind { font-size:15px; font-weight:700; color:var(--c); }
+  .sp h4 { font-family:'DM Serif Display',Georgia,serif; font-weight:400; font-size:clamp(27px,2.7vw,36px); line-height:1.12; margin:4px 0 10px; }
+  .sp-tx > p { color:#CFDEE8; }
+  .sp-tx blockquote { margin:18px 0 0; padding:14px 18px 13px; border-radius:4px 14px 14px 14px; background:rgba(7,15,26,.55); }
+  .sp-tx blockquote p { font-family:'DM Serif Display',Georgia,serif; font-size:20px; line-height:1.35; color:#FFF3D8; }
+  .sp-tx cite { display:block; font-style:normal; font-size:14px; color:var(--sp-mut); margin-top:5px; }
+  .sp-mapend { text-align:center; padding:40px 0 104px; }
+  .sp-mapend .sp-btn { margin:26px 0 14px; }
   .sp-foot { border-top:1px solid rgba(255,255,255,.07); padding:28px 0 40px; font-size:14.5px; color:var(--sp-mut); }
   .sp-foot .sp-wrap { display:flex; flex-wrap:wrap; gap:10px 28px; align-items:center; }
   .sp-foot a { color:var(--sp-tx); }
@@ -1247,13 +1274,24 @@
     .sp-also { grid-template-columns:minmax(0,1fr); gap:20px; }
     .sp-shot { max-height:none; }
     .sp-game .veil { background:linear-gradient(180deg,var(--sp-bg),rgba(9,20,34,.86) 24%,rgba(9,20,34,.78) 42%,transparent 62%,transparent 86%,#0A1522); }
-    .sp-game picture img { object-position:50% 100%; min-height:680px; }
+    .sp-game picture img { object-position:50% 100%; min-height:820px; }
+    .sp-gtx .sp-btn:not(.gold) { display:none; }
     .sp-gtx { align-items:flex-start; padding-top:44px; }
     .sp-game h2 img { width:min(210px,54vw); }
     .sp-game .sp-gtx p { margin-top:8px; font-size:17px; line-height:1.5; }
     .sp-soon { margin-top:16px; }
-    .sp-reel { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; margin-right:-20px; padding:24px 20px 64px 0; }
-    .sp-reel figure { flex:0 0 78%; scroll-snap-align:start; }
+    .sp-maptop { padding:48px 0 52px; }
+    .sp-kinds { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .sp-kinds a { padding:10px; gap:10px; font-size:14.5px; }
+    .sp-ch { padding:40px 0; }
+    .sp-stop, .sp-stop.flip { grid-template-columns:62px minmax(0,1fr); column-gap:16px; padding:22px 0; align-items:start; }
+    .sp-way { left:0; width:62px; margin-left:0; }
+    .sp-medal { grid-area:1/1/3/2; align-self:center; width:62px; height:62px; border-width:2px; box-shadow:0 0 0 6px color-mix(in srgb,var(--t) 82%,#000); }
+    .sp-medal svg { width:40px; height:40px; }
+    .sp-stop > img, .flip > img { grid-area:1/2; }
+    .sp-tx, .flip > .sp-tx { grid-area:2/2; margin-top:16px; }
+    .sp-tx blockquote p { font-size:18.5px; }
+    .sp-mapend { padding:24px 0 72px; }
   }
   @media (max-width:560px) { .sp-cta .sp-btn { width:100%; } .sp-pic img { height:300px; width:165%; max-width:none; } }
 </style>
@@ -1575,7 +1613,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.18.3';
+const APP_VERSION = '1.19.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10320,6 +10358,66 @@ function splashGo(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
 }
 
+// ── GAME MAP (splash) ── one icon per style of play, then the eleven stops in order.
+// Every quoted line is spoken in the game itself (game/*.js); keep the two in step.
+const GAME_STYLES = {
+  arena: ['Arena fighter', '#D9DEE8', `<g stroke-linejoin="round"><path d="M14 50 46 12l6-2-1 6L20 55Z" fill="#E8EDF5" stroke="#5B6678" stroke-width="1.5"/><path d="M50 50 18 12l-6-2 1 6 31 39Z" fill="#B9C4D6" stroke="#5B6678" stroke-width="1.5"/></g><path d="M11 43l13 12M53 43 40 55" stroke="#E8C97A" stroke-width="4.5" stroke-linecap="round"/><circle cx="13" cy="56" r="3.6" fill="#D8576F"/><circle cx="51" cy="56" r="3.6" fill="#D8576F"/>`],
+  run: ['Speed runner', '#6FD08C', `<path d="M3 55h58" stroke="#3F8F58" stroke-width="7" stroke-linecap="round"/><circle cx="35" cy="31" r="21" fill="none" stroke="#6FD08C" stroke-width="6"/><circle cx="35" cy="31" r="21" fill="none" stroke="#C8F5C0" stroke-width="1.6" stroke-dasharray="4 5"/><circle cx="33" cy="25" r="5.500" fill="none" stroke="#FFD257" stroke-width="3"/><circle cx="46" cy="38" r="7" fill="#3F7DF0"/><path d="M46 31l-11-4 4 7-6 2 8 6Z" fill="#3F7DF0"/><path d="M36 44H22M35 38h-8M4 44h9M2 37h8" stroke="#9CC4FF" stroke-width="2.800" stroke-linecap="round"/>`],
+  quest: ['Item quest', '#E8C97A', `<path d="M10 27q0-13 13-13h18q13 0 13 13v4H10Z" fill="#A8642F"/><path d="M10 31h44v20q0 3-3 3H13q-3 0-3-3Z" fill="#7E4722"/><path d="M10 28h44v6H10ZM17 15h5v39h-5ZM42 15h5v39h-5Z" fill="#E8C97A"/><rect x="27" y="26" width="10" height="13" rx="2" fill="#F8E6B4"/><circle cx="32" cy="31" r="2" fill="#5A3216"/><path d="M31 32h2l1 5h-4Z" fill="#5A3216"/><path d="M32 11c-6-4-5-9-1.500-9 1 0 1.500 1 1.500 1s.5-1 1.500-1C37 2 38 7 32 11Z" fill="#FF5F7A"/>`],
+  maze: ['Dungeon maze', '#A9B6F0', `<g fill="none" stroke="#A9B6F0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M28 56H8V8h48v48H40"/><path d="M18 46V18h28v18M18 46h16V28h2M46 46v10"/></g><g fill="none" stroke="#E8C97A" stroke-width="3.400" stroke-linecap="round"><circle cx="27" cy="29" r="3.600"/><path d="M27 33v8m0-3h3"/></g>`],
+  kart: ['Kart racer', '#FF8A6B', `<path d="M8 28 3 15l15 8ZM56 28l5-13-15 8Z" fill="#E8C97A"/><circle cx="32" cy="15" r="8" fill="#F4F8FC"/><path d="M25 15h14v4H25Z" fill="#1B2A3D"/><path d="M15 24h34l4 20H11Z" fill="#D92B3F"/><path d="M22 31h20v8H22Z" fill="#fff"/><path d="M22 31h5v4h-5ZM32 31h5v4h-5ZM27 35h5v4h-5ZM37 35h5v4h-5Z" fill="#1B2A3D"/><rect x="4" y="33" width="12" height="22" rx="4" fill="#0B1220" stroke="#5B6678" stroke-width="1.500"/><rect x="48" y="33" width="12" height="22" rx="4" fill="#0B1220" stroke="#5B6678" stroke-width="1.500"/><circle cx="21" cy="44" r="2.600" fill="#FFE2A0"/><circle cx="43" cy="44" r="2.600" fill="#FFE2A0"/>`],
+  explore: ['Explorer', '#F3A9C4', `<path d="M3 54 23 18l10 16 7-10 21 30Z" fill="#8F7BB8"/><path d="M23 18l-8 14 5-2 4 4 4-6 2 1ZM40 24l-5 7 4-1 4 4 3-1Z" fill="#fff"/><rect x="36" y="38" width="18" height="18" rx="3" fill="#48DCF0"/><rect x="41" y="43" width="8" height="8" rx="1.500" fill="#0B1C2E"/><path d="M33 42h3M33 47h3M33 52h3M54 42h3M54 47h3M54 52h3M40 35v3M45 35v3M50 35v3M40 56v3M45 56v3M50 56v3" stroke="#48DCF0" stroke-width="2"/>`],
+  shooter: ['Space shooter', '#7FB4FF', `<path d="M20 8h4v4h4v4h8v-4h4V8h4v4h-4v4h4v4h4v4h4v12h-4v-8h-4v8h-4v-4H24v4h-4v-8h-4v8h-4V24h4v-4h4v-4h4v-4h-4Z" fill="#B78CFF"/><path d="M22 22h5v5h-5ZM37 22h5v5h-5Z" fill="#0B1220"/><path d="M32 38v7" stroke="#FFD257" stroke-width="3" stroke-linecap="round"/><path d="M32 47l5 7 9 5H18l9-5Z" fill="#E8F2F8"/>`],
+  lander: ['Lander', '#8FE0EA', `<path d="M4 57q28-7 56 0v4H4Z" fill="#D98A45"/><path d="M22 18q10-12 20 0v14H22Z" fill="#E8F2F8"/><circle cx="32" cy="20" r="4.500" fill="#2C4A86"/><path d="M18 30h28v7H18Z" fill="#8EA1BF"/><path d="M21 37l-9 15M43 37l9 15M8 53h8M48 53h8" stroke="#C6D3E6" stroke-width="3" stroke-linecap="round"/><path d="M27 38h10l-5 15Z" fill="#48DCF0"/><path d="M30 38h4l-2 9Z" fill="#fff"/>`],
+  story: ['Story and duels', '#F0B267', `<path d="M7 9h50q3 0 3 3v25q0 3-3 3H31L19 52V40H7q-3 0-3-3V12q0-3 3-3Z" fill="#FFF1D6"/><path d="M14 20h23M14 29h15" stroke="#7D3F34" stroke-width="3.400" stroke-linecap="round"/><path d="M41 18l9 7-9 7Z" fill="#D8576F"/><path d="M36 56h20" stroke="#F0B267" stroke-width="3" stroke-linecap="round"/>`],
+  ride: ['Monster ride', '#E59A5C', `<path d="M4 58q4-6 10-6 2-34 26-38l15 14q-16 4-14 24 12 0 19 6Z" fill="#B0663E"/><path d="M15 42q12 5 26 0M20 30q11 7 24 4M28 20q9 8 19 11" stroke="#6B3727" stroke-width="2.600" fill="none"/><ellipse cx="48" cy="20" rx="8" ry="12" transform="rotate(-45 48 20)" fill="#2B1018"/><path d="M42 12l5 5M49 10l1 6M57 18l-6 1M56 26l-5-4" stroke="#FFF1D6" stroke-width="2.200" stroke-linecap="round"/><circle cx="25" cy="13" r="4" fill="#EEBD95"/><path d="M25 17l2 8M25 20l8-1" stroke="#1B2A3D" stroke-width="3.400" stroke-linecap="round"/>`]
+};
+// chapter, tint, then stops: [style, name, picture, what you do, who says it, the line]
+const GAME_MAP = [
+  ['Thrown to the wolves', '#1C222E', [
+    ['arena', 'The arena', 'arena', 'One steel pen, one opening, and a ring of wolves in armor. The crowd is everyone else who applied.', 'The Announcer', 'Fresh from a restructure, please welcome... an applicant!'],
+    ['run', 'The great escape', 'escape', 'Loops, springs and gold rings, with the rest of the applicant pool right behind you.', 'What you realize', 'That is not a round. That is the whole job market.']]],
+  ['The cave of self-discovery', '#3A2140', [
+    ['quest', 'The cave', 'cave', 'Six skills are laid out on the stones, and each one gives you something new to do.', 'By the fire', 'The job description asked for all of them. You check, and you already have them.']]],
+  ['The Mines of More Applications', '#1E2650', [
+    ['maze', 'The labyrinth', 'maze', 'Find three rings, stay out of the Applicant Tracking Eye, and get past the Bar-Raiser.', 'The Bar-Raiser', 'You shall not pass... to the next stage of the process.'],
+    ['kart', 'The mine cart race', 'mine', 'Three laps against Smeagoal, Gimli Feedback and friends. Drift for a boost, and dodge the ghosting.', 'Gandalf the Greyed Out', 'You shall not parse!']]],
+  ['The AI mountaintop', '#4A2A4E', [
+    ['explore', 'The summit', 'summit', 'Find AI skills in the snow, trade know-how round the fire, and open the doors of Kernel Lab.', 'The Oracle of the Summit', 'Seven chips. Enough to cross the dark, if you do not stop to train anything.'],
+    ['shooter', 'Starship flight', 'flight', 'Asteroids, the Ghost Fleet, and a very large Applicant Tracker.', 'The ship\u2019s radio', 'It is the Ghost Fleet. Every one of them said they would be in touch by Friday.'],
+    ['lander', 'The landing', 'landing', 'Thread the canyon, then set the ship down gently. Or don\u2019t.', 'On touchdown', 'For once, you arrived the way you meant to.']]],
+  ['Dune: Desolate, Unanswered, Nobody Emails', '#5A3320', [
+    ['kart', 'The speeder race', 'race', 'Six riders and one opening, at the end of a very long canyon.', 'Desert Radio', 'Last call for the speeder race! No cover letter required.'],
+    ['story', 'The desert camp', 'dune', 'Earn a desert name, pass the test of the box, and duel the internal candidate.', 'The Reverend Recruiter', 'The take-home assignment. It should only take two to three hours.'],
+    ['ride', 'Ride the worm', 'worm', 'Take the biggest thing in the desert north, through the ghosting towers, to your last employer\u2019s gate.', 'The gate', 'Your badge does not open this gate!']]]
+];
+function gameMapHtml() {
+  const icon = k => `<svg viewBox="0 0 64 64" aria-hidden="true">${GAME_STYLES[k][2]}</svg>`;
+  const seen = {}; let n = 0; const total = GAME_MAP.reduce((a, c) => a + c[2].length, 0);
+  const chapters = GAME_MAP.map(([title, tint, stops], c) => `
+    <section class="sp-ch" style="--t:${tint}"><div class="sp-wrap">
+      <h3 class="sp-cht"><small>Chapter ${['one', 'two', 'three', 'four', 'five'][c]}</small>${title}</h3>
+      <ol>${stops.map(([k, name, img, text, who, line]) => { const first = !seen[k]; seen[k] = 1; n++; return `
+        <li class="sp-stop${n % 2 ? '' : ' flip'}" style="--c:${GAME_STYLES[k][1]}"${first ? ` id="sp-play-${k}"` : ''}>
+          <svg class="sp-way" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0${n === 1 ? 'M50 50' : `C${n % 2 ? '50 14 8 20 8 32S50 40 50 50' : '50 14 92 20 92 32S50 40 50 50'}`}${n === total ? '' : `C50 60 ${n % 2 ? '92 60 92 72S50 86 50 100' : '8 60 8 72S50 86 50 100'}`}"/></svg>
+          <span class="sp-medal">${icon(k)}</span>
+          <div class="sp-tx"><b class="sp-kind">${GAME_STYLES[k][0]}</b><h4>${name}</h4><p>${text}</p><blockquote><p>\u201C${line}\u201D</p><cite>${who}</cite></blockquote></div>
+          <img src="splash/game-${img}.webp" width="800" height="450" alt="" loading="lazy">
+        </li>`; }).join('')}</ol>
+    </div></section>`).join('');
+  return `
+    <section class="sp-map" id="sp-map" aria-labelledby="sp-map-h">
+      <div class="sp-wrap sp-maptop">
+        <div class="sp-eye">The game map</div>
+        <h2 id="sp-map-h">Five chapters. <em>Ten ways to play.</em></h2>
+        <p class="sp-lead">Every chapter changes the kind of game you are in. The icons tell you what is coming.</p>
+        <ul class="sp-kinds">${Object.keys(GAME_STYLES).map(k => `<li style="--c:${GAME_STYLES[k][1]}"><a href="#sp-play-${k}" onclick="event.preventDefault();splashGo('sp-play-${k}')">${icon(k)}<span>${GAME_STYLES[k][0]}</span></a></li>`).join('')}</ul>
+      </div>
+      ${chapters}
+      ${GAME_URL ? `<div class="sp-wrap sp-mapend"><h2>The wolves are waiting.</h2><a class="sp-btn gold" href="${GAME_URL}">Play the game</a><p>Skip to any chapter from the map on the starting screen.</p></div>` : ''}
+    </section>`;
+}
+
 function splashHtml(star, costTable, steps) {
   const own = hasOwnWork();
   const card = (c, title, text, tags, img, alt) => `
@@ -10327,13 +10425,12 @@ function splashHtml(star, costTable, steps) {
       <div><h3>${title}</h3><p>${text}</p><ul>${tags.map(t => `<li>${t}</li>`).join('')}</ul></div>
       <div class="sp-pic" style="padding:0"><img src="splash/${img}.webp" alt="${alt}" loading="lazy"></div>
     </article>`;
-  const scene = (img, label) => `<figure><img src="splash/game-${img}.webp" width="800" height="450" alt="" loading="lazy"><figcaption>${label}</figcaption></figure>`;
   const link = (id, label) => `<a href="#${id}" onclick="event.preventDefault();splashGo('${id}')">${label}</a>`;
   return `
   <div class="sp">
     <nav class="sp-nav" aria-label="Welcome"><div class="sp-wrap">
       <div class="sp-brand"><svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><path d="${star}" fill="#F4F8FC"/></svg>JobQuest</div>
-      ${link('sp-features','Features')}${link('sp-start','Get started')}${link('sp-game','The game')}
+      ${link('sp-features','Features')}${link('sp-start','Get started')}${link('sp-game','The game')}${link('sp-map','Game map')}
       <button class="sp-btn gold" onclick="startDemoTour()">${own ? 'Back to my search' : 'Take the tour'}</button>
     </div></nav>
 
@@ -10397,13 +10494,11 @@ function splashHtml(star, costTable, steps) {
         <div class="sp-gtx"><div class="sp-wrap">
           <h2 id="sp-game-h"><img src="splash/logo.webp" width="1100" height="817" alt="The Unexpected JobQuest" loading="lazy"><em>The Game</em></h2>
           <p>Three heroes, one opening, and 2,480 other applicants. The job search as a 3D adventure.</p>
-          ${GAME_URL ? `<div class="sp-cta"><a class="sp-btn gold" href="${GAME_URL}">Play the game</a></div>` : `<span class="sp-soon">Coming soon</span>`}
+          ${GAME_URL ? `<div class="sp-cta"><a class="sp-btn gold" href="${GAME_URL}">Play the game</a><button class="sp-btn" onclick="splashGo('sp-map')">See the map</button></div>` : `<span class="sp-soon">Coming soon</span>`}
         </div></div>
       </div>
-      <div class="sp-wrap"><div class="sp-reel" tabindex="0" role="group" aria-label="Scenes from the game">
-        ${scene('escape','Outrun the wolves')}${scene('mine','Race past the résumé screeners')}${scene('summit','Learn AI skills on the summit')}${scene('flight','Fly a starship')}${scene('race','Race rival job seekers')}${scene('worm','Ride the sandworm')}
-      </div></div>
     </section>
+    ${gameMapHtml()}
 
     <footer class="sp-foot"><div class="sp-wrap">
       <span>Built by <a href="https://ryan-corcoran.com" target="_blank" rel="noopener">Ryan Corcoran</a></span>
