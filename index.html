@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.18.0 (new splash page)                    ║
+║  JOBQUEST — Starter Edition  ·  v1.18.1 (the game is playable)               ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,8 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_18_1 JobQuest - The Game is playable at /game/, and the splash page's    ║
+║          game section now has a Play button.                                 ║
 ║  v1_18_0 New welcome screen: a scrolling splash in the style of              ║
 ║          ryan-corcoran.com. Features first, then the live tour and the setup ║
 ║          guide, then JobQuest - The Game. splashHtml() builds it; pictures are║
@@ -628,8 +630,8 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.18.0">
-<meta name="jq-base" content="40">
+<meta name="jq-version" content="1.18.1">
+<meta name="jq-base" content="41">
 <meta name="jq-date" content="2026-12-24">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest — Job Search OS</title>
@@ -1558,7 +1560,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.18.1';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10288,9 +10290,9 @@ function readWizardInputs() {
 // ── SPLASH (v1_18_0) ─────────────────────────────────────────────────────
 // The welcome screen: features, then the live tour and setup guide, then the
 // game. Pictures live in /splash (screenshots of the sample data in this file).
-// GAME_URL is empty until the game has a public home; set it and the "Coming
-// soon" label becomes a Play button.
-const GAME_URL = '';
+// GAME_URL points at the game in /game; empty it and the Play button becomes a
+// "Coming soon" label.
+const GAME_URL = 'game/';
 
 function splashGo(id) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

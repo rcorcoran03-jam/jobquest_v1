@@ -1,0 +1,66 @@
+/* The trail map: every chapter as a stop on one winding path, forest to cave to mountain to space to Dune.
+   The scenery is drawn to the size it is given, so a wide screen gets one long panorama and a phone gets three short switchbacks. */
+const TRAIL = (() => {
+  // number, full name, chapter, stage, landmark, short name for a phone
+  const STOPS = [[1, 'The arena', 0, 0, 'arena', 'Arena'], ['', 'The great escape', 0, 1, 'wolf', 'Great escape'], [2, 'The cave', 1, 0, 'cave', 'Cave'], [3, 'The labyrinth', 2, 0, 'maze', 'Labyrinth'], ['', 'Mine cart race', 2, 3, 'cart', 'Cart race'], [4, 'AI mountaintop', 3, 0, 'chip', 'AI summit'], ['', 'Starship flight', 3, 1, 'ship', 'Flight'], ['', 'Land on Dune', 3, 2, 'planet'], [5, 'Planet Dune', 4, 0, 'tent'], ['', 'Speeder race', 4, 5, 'speeder'], ['', 'Ride the worm', 4, 3, 'worm']];
+  const AT = { 0: [0, 1, 1], 1: [2], 2: [3, 3, 3, 4], 3: [5, 6, 7], 4: [8, 9, 9, 10, 10, 9, 9] };
+  const WIDE = [[.052, .5], [.145, .76], [.238, .5], [.33, .8], [.42, .6], [.508, .36], [.598, .63], [.688, .46], [.772, .8], [.858, .52], [.938, .78]];
+  const TALL = [[.12, .2], [.37, .235], [.63, .195], [.88, .235], [.87, .54], [.63, .52], [.38, .57], [.13, .54], [.17, .875], [.5, .85], [.83, .88]];
+  const here = () => S.ch || S.stage ? (AT[S.ch] || [])[S.stage] ?? (AT[S.ch] || [-1])[0] : -1;
+
+  // landmarks stand on (0,0), about 90 wide and 70 tall
+  const ART = {
+    arena: `<path d="M-46 0V-38Q0-54 46-38V0Z" fill="#d9c7a4"/><path d="M-46-38Q0-54 46-38V-31Q0-46-46-31Z" fill="#f4e6c6"/>${[-36, -20, 12, 28].map(x => `<path d="M${x} 0v-15a4 4 0 0 1 8 0V0ZM${x}-22v-6a4 4 0 0 1 8 0v6Z" fill="#4a3a48"/>`).join('')}<path d="M-8 0v-20a8 8 0 0 1 16 0V0Z" fill="#1a1420"/><path d="M-30-43v-20l13 5-13 5M30-43v-20l-13 5 13 5" fill="#c4607a" stroke="#f4e6c6" stroke-width="1.6"/>`,
+    wolf: `<path d="M-40-8q-8-10-3-18q5 8 14 6q14-8 30-4l8-14 5 8 4-7 3 10 14 8-3 6-13 1-6 9 13 9-4 3-16-9-14-1-13 9-13 0 1-4 9-1 5-9q-6-2-11 4-5 4-10 4Z" fill="#8fa3bd"/><path d="M8-24l8-14 5 8 4-7 3 10-8 7Z" fill="#e6b65c"/><path d="M16-39q-9-12-17-4 8-1 14 8Z" fill="#c5283d"/><circle cx="25" cy="-24" r="1.8" fill="#1a1420"/>`,
+    cave: `<path d="M-48 0Q-44-34-24-46L-6-60 12-50 30-44Q46-26 48 0Z" fill="#4d5674"/><path d="M-24-46L-6-60 12-50 2-38-12-40Z" fill="#6b7596"/><path d="M-24 0Q-26-34 0-36 26-34 24 0Z" fill="#0a0d1c"/><path d="M-13-32l3 11 4-13M5-35l3 13 5-11" fill="#4d5674"/><path d="M0-22L8-10 0 0-8-10Z" fill="#48dcf0"/><path d="M0-22L8-10 0-10Z" fill="#c4f7ff"/><path d="M-15-9l5 5-5 4-4-4Z" fill="#f4c0d1"/><path d="M15-10l4 6-4 4-4-4Z" fill="#e6b65c"/>`,
+    maze: `<path d="M-42 0L-28-44H28L42 0Z" fill="#232c4c"/><g fill="none" stroke="#a9b6dc" stroke-width="3.4" stroke-linejoin="round"><path d="M-9-1H-40L-27-43H27L40-1H7M-9-1L-7-11H-26L-20-34H20L26-11H10M-11-20L-9-26H9L11-19H0"/></g><circle cx="1" cy="-20" r="3.4" fill="#e6b65c"/>`,
+    cart: `<path d="M-34-34H34L25-9H-25Z" fill="#2f5fb8"/><path d="M-34-34H34L32-28H-32Z" fill="#e6b65c"/><path d="M-13-28l3 19M13-28l-3 19" stroke="#1b3a78" stroke-width="3"/><path d="M-7-34v-9q7-6 14 0v9Z" fill="#1b2f6b"/><circle cy="-49" r="7" fill="#eebd95"/><path d="M-7-50q1-9 8-8 7 0 6 8-7-5-14 0Z" fill="#4a2c1b"/><circle cx="-15" cy="-5" r="6" fill="#8d93a4"/><circle cx="15" cy="-5" r="6" fill="#8d93a4"/><circle cx="38" cy="-30" r="4" fill="#ffd58a"/><path d="M-58-24h16M-54-14h18" stroke="#ffd58a" stroke-width="2.4" stroke-linecap="round"/>`,
+    chip: `<circle cy="-26" r="33" fill="url(#tg)"/><g stroke="#f6d791" stroke-width="2.6"><path d="M-8-46v40M0-46v40M8-46v40M-20-34h40M-20-26h40M-20-18h40"/></g><rect x="-14" y="-40" width="28" height="28" rx="4" fill="#e6b65c"/><rect x="-9" y="-35" width="18" height="18" rx="2.5" fill="#1d1204"/><text y="-22" text-anchor="middle" font-family="DM Mono,monospace" font-weight="500" font-size="11" fill="#f6d791">AI</text>`,
+    ship: `<g transform="translate(0,-24) rotate(-14)"><path d="M-62-3L-34-5V5Z" fill="#48dcf0" opacity=".75"/><path d="M-34-8L4-13Q30-11 44 0 30 9 4 10L-34 7Z" fill="#dfe7f2"/><path d="M-34 0H44Q30 9 4 10L-34 7Z" fill="#8ea1bf"/><path d="M-30-8l-8-17 9 0 22 14ZM-26 8l-10 12 12 0 22-11Z" fill="#2c4a86"/><path d="M12-10q14 1 20 7-12 1-22-1Z" fill="#0f2038"/><path d="M-18-2h22" stroke="#c98a0e" stroke-width="2.4"/></g>`,
+    planet: `<circle cy="-30" r="38" fill="url(#tg)" opacity=".8"/><circle cy="-30" r="27" fill="#e09a52"/><path d="M-26-37q14-6 27 0t25-2M-27-28q16 7 30 1t23 3M-22-15q14-6 24 0t18 0" fill="none" stroke="#b3642f" stroke-width="3"/><path d="M0-57A27 27 0 0 1 0-3 34 34 0 0 0 0-57Z" fill="#5a2a30" opacity=".55"/><circle cx="-35" cy="-52" r="4.5" fill="#f4e6c6"/><path d="M20-66l-13 12 3 3 13-11Z" fill="#dfe7f2"/><path d="M34-78L23-66" stroke="#48dcf0" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`,
+    tent: `<path d="M-40 0L-16-34 4 0Z" fill="#7d3f34"/><path d="M-16-34L4 0H-12Z" fill="#5a2a2c"/><path d="M-22 0l6-20 6 20Z" fill="#2b1420"/><path d="M-16-34v-9" stroke="#f4e6c6" stroke-width="2"/><path d="M24 0q-9-2-8-22 0-13 9-13t9 13Q35-2 27 0Z" fill="#35445e"/><path d="M19-27h13v5H19Z" fill="#1a1420"/><path d="M20-25h4M27-25h4" stroke="#6fc4ff" stroke-width="2.4"/>`,
+    speeder: `<path d="M-46-3q18-9 40-2 26-5 46 2Z" fill="#f7d9a4" opacity=".55"/><path d="M-34-12L-12-24H10L44-14 30-8H-26Z" fill="#2f5fb8"/><path d="M-34-12L44-14 30-8H-26Z" fill="#1b3a78"/><path d="M-9-24q3-9 14-8l5 8Z" fill="#bfe6ff"/><path d="M-40-20h18v7h-18Z" fill="#dfe7f2"/><path d="M-40-19l-15 2.500 15 2.500Z" fill="#ff8d4a"/><path d="M-62-24h16M-66-10h20" stroke="#fff1d6" stroke-width="2" stroke-linecap="round"/>`,
+    worm: `<path d="M-46 0Q-44-22-28-22-14-22-12 0Z" fill="#8a4a30"/><path d="M-38-17l5 17M-27-22v22" stroke="#5f2f24" stroke-width="2.400"/><path d="M-2 0Q-6-52 22-58L42-40Q24-34 28 0Z" fill="#a85c38"/><path d="M-2-14q14 5 30-1M0-29q14 7 28 1M8-44q12 8 22 6" stroke="#5f2f24" stroke-width="2.400" fill="none"/><ellipse cx="32" cy="-50" rx="9" ry="14.500" transform="rotate(-46 32 -50)" fill="#2b1018"/><path d="M23-57l7 5M29-61l3 7M41-41l-7-4M41-48l-6 1" stroke="#fff1d6" stroke-width="2"/><path d="M-10 0q8-8 18-3 12-7 28 3Z" fill="#f0bd78"/>`,
+  };
+  const f = n => n.toFixed(1), poly = (p, c, o = '') => `<path d="M${p.map(q => q.map(f).join(' ')).join('L')}Z" fill="${c}" ${o}/>`;
+  const trees = (r, a, b, y, s, c) => { let o = ''; for (let x = a; x < b; x += s * (.42 + r() * .3)) { const h = s * (1.3 + r() * .9), w = s * .42, q = y + r() * s * .15; o += `M${f(x - w)} ${f(q)}L${f(x - w * .4)} ${f(q - h * .4)}H${f(x - w * .72)}L${f(x)} ${f(q - h)}L${f(x + w * .72)} ${f(q - h * .4)}H${f(x + w * .4)}L${f(x + w)} ${f(q)}Z`; } return `<path d="${o}" fill="${c}"/>`; };
+  const stars = (r, a, b, y0, y1, n) => { let o = ''; for (let i = 0; i < n; i++) o += `<circle cx="${f(a + r() * (b - a))}" cy="${f(y0 + r() * (y1 - y0))}" r="${f(.5 + r() * 1.1)}" opacity="${f(.4 + r() * .6)}"/>`; return `<g fill="#fff">${o}</g>`; };
+  const peak = (x, y, w, h, c, lit, snow) => poly([[x - w, y], [x - w * .42, y - h * .5], [x - w * .3, y - h * .55], [x, y - h], [x + w * .36, y - h * .56], [x + w * .5, y - h * .4], [x + w, y]], c) + poly([[x, y - h], [x + w * .36, y - h * .56], [x + w * .5, y - h * .4], [x + w, y], [x + w * .2, y], [x - w * .05, y - h * .5]], lit) + (snow ? poly([[x, y - h], [x + w * .2, y - h * .76], [x + w * .08, y - h * .7], [x, y - h * .78], [x - w * .1, y - h * .68], [x - w * .19, y - h * .72]], '#f8e6ee') : '');
+  // a bank of rock or sand from a to b: rises out of nothing at each end that is open
+  const bank = (a, b, y, amp, n, bottom, c, open = '') => { let d = `M${f(a)} ${f(open.includes('l') ? bottom : y)}`; const st = (b - a) / n; for (let i = 0; i < n; i++) { const x = a + i * st, y1 = i === n - 1 && open.includes('r') ? bottom : y + (i % 2 ? 0 : -amp); d += `Q${f(x + st * .5)} ${f(y + (i % 2 ? amp : -amp * 1.500))} ${f(x + st)} ${f(y1)}`; } return `<path d="${d}V${f(bottom)}H${f(a)}Z" fill="${c}"/>`; };
+  const grad = (id, st, v) => `<linearGradient id="${id}" ${v ? 'x2="0" y2="1"' : ''}>${st.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+
+  function wide(w, h) {
+    const r = rng(7), X = q => q * w, Y = q => q * h, u = h / 250;
+    return `<rect width="${w}" height="${h}" fill="url(#sky)"/>` + stars(r, X(.02), X(.5), 0, Y(.4), 40) + stars(r, X(.48), X(.78), 0, h, 110)
+      + trees(r, 0, X(.24), Y(.62), 46 * u, '#12403f') + bank(-20, X(.27), Y(.62), 8 * u, 4, h, '#123c3a', 'r')
+      + peak(X(.44), Y(1), X(.075), Y(.62), '#2e3558', '#3b4168') + peak(X(.57), Y(1), X(.055), Y(.46), '#33305a', '#43396a') + peak(X(.508), Y(1), X(.085), Y(.72), '#453e6c', '#654a78')
+      + bank(X(.185), X(.455), Y(.66), 12 * u, 4, h, '#2b3354', 'lr') + trees(r, 0, X(.045), Y(.98), 40 * u, '#0a2a2c') + trees(r, X(.2), X(.225), Y(.95), 36 * u, '#0a2a2c') + trees(r, X(.085), X(.108), Y(.72), 34 * u, '#0c3234')
+      + `<circle cx="${X(.905)}" cy="${Y(.24)}" r="${19 * u}" fill="#ffe0a0"/><circle cx="${X(.955)}" cy="${Y(.16)}" r="${8 * u}" fill="#ffd0b0" opacity=".85"/>`
+      + bank(X(.69), w + 30, Y(.68), 12 * u, 5, h, '#b8683c', 'l') + bank(X(.7), w + 60, Y(.83), 10 * u, 4, h, '#d98a4a', 'l') + bank(X(.76), w + 60, Y(.97), 7 * u, 5, h, '#eaa860', 'l');
+  }
+  function tall(w, h) {
+    const r = rng(5), X = q => q * w, Y = q => q * h;
+    return `<rect width="${w}" height="${h}" fill="#0a1026"/>` + `<rect width="${w}" height="${Y(.36)}" fill="url(#dusk)"/>` + stars(r, 0, w, 0, Y(.1), 16) + stars(r, 0, X(.72), Y(.36), Y(.72), 60)
+      + trees(r, 0, X(.52), Y(.2), 21, '#12403f') + bank(X(.42), w + 20, Y(.16), 7, 3, Y(.36), '#2b3354', 'l') + bank(-10, X(.56), Y(.2), 4, 3, Y(.36), '#123c3a', 'r') + `<rect y="${Y(.25)}" width="${w}" height="${Y(.115)}" fill="url(#dip)"/>`
+      + peak(X(.8), Y(.7), X(.16), Y(.2), '#2e3558', '#3b4168') + peak(X(1), Y(.7), X(.2), Y(.29), '#33305a', '#43396a') + peak(X(.63), Y(.7), X(.24), Y(.24), '#4a4373', '#7a5580')
+      + `<rect y="${Y(.68)}" width="${w}" height="${Y(.32)}" fill="url(#dawn)"/><circle cx="${X(.66)}" cy="${Y(.755)}" r="8" fill="#ffe0a0"/>` + bank(-10, w + 20, Y(.8), 5, 4, h, '#b8683c') + bank(-30, w + 20, Y(.9), 5, 3, h, '#c97a42');
+  }
+  const DEFS = `<defs>${grad('sky', [[0, '#0b2a3c'], [.2, '#0f2c44'], [.36, '#26305a'], [.48, '#6a3f66'], [.56, '#141534'], [.67, '#0a0d22'], [.76, '#5a2c40'], [.86, '#b8604a'], [1, '#e09455']])}${grad('dusk', [[0, '#0f3040'], [.6, '#26305a'], [1, '#3a3560']])}${grad('dip', [[0, '#0a1026" stop-opacity="0'], [1, '#0a1026']], 1)}${grad('dawn', [[0, '#0a1026'], [.22, '#5a2c40'], [.6, '#c8744c'], [1, '#d98a4a']], 1)}<radialGradient id="tg"><stop offset=".2" stop-color="#ffdf96" stop-opacity=".75"/><stop offset="1" stop-color="#ffdf96" stop-opacity="0"/></radialGradient></defs>`;
+  const curve = (p, n = p.length - 1) => { let d = `M${f(p[0][0])} ${f(p[0][1])}`; for (let i = 0; i < n; i++) { const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c, k = 1 / 4.500; d += `C${f(b[0] + (c[0] - a[0]) * k)} ${f(b[1] + (c[1] - a[1]) * k)} ${f(c[0] - (e[0] - b[0]) * k)} ${f(c[1] - (e[1] - b[1]) * k)} ${f(c[0])} ${f(c[1])}`; } return d; };
+  // on a phone the path swings out past the edge stops, so each turn reads as a switchback
+  const bends = (p, w, h) => [p[0], p[1], p[2], p[3], [w * .975, h * .38], p[4], p[5], p[6], p[7], [w * .025, h * .69], p[8], p[9], p[10]];
+
+  function draw(box) {
+    const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; const small = w < 620, at = (small ? TALL : WIDE).map(([x, y]) => [x * w, y * h]), now = here(), k = small ? .5 : Math.min(1.35, h / 212, w / 1080);
+    const road = small ? bends(at, w, h) : at, n = now < 0 ? 0 : small ? now + (now > 3) + (now > 7) : now, d = curve(road);
+    const id = box.id || 'p'; box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${DEFS}${(small ? tall : wide)(w, h)}<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#07121f" stroke-opacity=".55" stroke-width="${small ? 6 : 10}"/><path d="${d}" stroke="#fff1d6" stroke-width="${small ? 2 : 3.2}" stroke-dasharray="${small ? '1 6' : '2 10'}"/>${n ? `<path d="${curve(road, n)}" stroke="#e6b65c" stroke-width="${small ? 3 : 5}"/>` : ''}</g></svg>`.replace(/(id="|url\(#)(\w+)/g, `$1${id}-$2`);
+    STOPS.forEach(([num, name, ch, st, art, short], i) => {
+      const b = document.createElement('button'), [x, y] = at[i]; b.className = 'stop' + (num ? '' : ' minor') + (i < now ? ' done' : i === now ? ' here' : ''); b.style.left = x + 'px'; b.style.top = y + 'px'; b.setAttribute('aria-label', (num ? `Chapter ${num}: ` : '') + name + (i === now ? ', you are here' : ''));
+      b.innerHTML = `<svg class="mark" viewBox="-70 -84 140 86" width="${f(140 * k)}" height="${f(86 * k)}" aria-hidden="true">${ART[art].replace('url(#', `url(#${id}-`)}</svg><i>${num}</i><span>${small && short || name}</span>`;
+      b.onclick = () => { SOUND.init(); SOUND.quiet(false); G.mode = 'play'; start(ch, st); }; box.append(b);
+    });
+  }
+  const show = () => { for (const b of document.querySelectorAll('.trail')) draw(b); };
+  return { show, watch() { const o = new ResizeObserver(e => e.forEach(q => draw(q.target))); document.querySelectorAll('.trail').forEach(b => o.observe(b)); } };
+})();
