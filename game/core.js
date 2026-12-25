@@ -44,10 +44,10 @@ function bindTouch() {
     if (G.mode !== 'play') return;
     if (talk.open) return talk.next();
     if (e.pointerType === 'mouse') { input.atk = true; keys.a = 1; return; }
-    if (stick.id == null && e.clientX < innerWidth * .62) { stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = 0; pad.style.left = e.clientX + 'px'; pad.style.top = e.clientY + 'px'; pad.className = 'on'; }
+    if (stick.id == null && e.clientX < innerWidth * .62) { stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = stick.side = 0; pad.style.left = e.clientX + 'px'; pad.style.top = e.clientY + 'px'; pad.className = 'on'; }
   });
-  addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; let x = e.clientX - stick.ox, y = e.clientY - stick.oy; const l = Math.hypot(x, y), m = 52; if (l > m) { x *= m / l; y *= m / l; } stick.x = x / m; stick.y = -y / m; pad.firstElementChild.style.transform = `translate(${x}px,${y}px)`; });
-  const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; pad.className = ''; pad.firstElementChild.style.transform = ''; } if (e.pointerType === 'mouse') keys.a = 0; };
+  addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; let x = e.clientX - stick.ox, y = e.clientY - stick.oy; const l = Math.hypot(x, y), m = 52; stick.side = clamp(x / 44, -1, 1); /* for wheels: how far to the side, whatever the thumb does up and down */ if (l > m) { x *= m / l; y *= m / l; } stick.x = x / m; stick.y = -y / m; pad.firstElementChild.style.transform = `translate(${x}px,${y}px)`; });
+  const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = stick.side = 0; pad.className = ''; pad.firstElementChild.style.transform = ''; } if (e.pointerType === 'mouse') keys.a = 0; };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); on(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, off); };
   hold('atk', () => { if (talk.open) return talk.next(); input.atk = true; keys.a = 1; }, () => keys.a = 0);
@@ -56,10 +56,10 @@ function bindTouch() {
 }
 let padWas = 0;
 function readInput() {
-  let x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + stick.x, y = (keys.u ? 1 : 0) - (keys.d ? 1 : 0) + stick.y, held = !!keys.a;
+  let side = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + (stick.side || 0), x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + stick.x, y = (keys.u ? 1 : 0) - (keys.d ? 1 : 0) + stick.y, held = !!keys.a;
   const p = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean);
-  if (p) { if (Math.hypot(p.axes[0], p.axes[1]) > .2) { x += p.axes[0]; y -= p.axes[1]; } const b = (p.buttons[0].pressed ? 1 : 0) | (p.buttons[1].pressed || p.buttons[2].pressed ? 2 : 0), d = b & ~padWas; padWas = b; if (d & 1) { if (talk.open) talk.next(); else input.atk = true; } if (d & 2) input.roll = true; held = held || !!(b & 1); }
-  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } input.x = x; input.y = y; input.held = held;
+  if (p) { if (Math.hypot(p.axes[0], p.axes[1]) > .2) { x += p.axes[0]; y -= p.axes[1]; side += p.axes[0]; } const b = (p.buttons[0].pressed ? 1 : 0) | (p.buttons[1].pressed || p.buttons[2].pressed ? 2 : 0), d = b & ~padWas; padWas = b; if (d & 1) { if (talk.open) talk.next(); else input.atk = true; } if (d & 2) input.roll = true; held = held || !!(b & 1); }
+  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } input.x = x; input.y = y; input.side = clamp(side, -1, 1); input.held = held;
 }
 
 /* ---------- the cockpit stick: pull back to climb, like a real one, until the player flips it ---------- */
