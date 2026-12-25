@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.23.0 (game map in 3D)                     ║
+║  JOBQUEST — Starter Edition  ·  v1.24.0 (jump with half a turbo)             ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,9 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_24_0 Game: in both races a tap on the big button jumps with half a       ║
+║     turbo and clears letters and rubble; hold it to drift. Two more taps     ║
+║     in the air off a ramp add height. Steering is calmer.                    ║
 ║  v1_23_0 Game: the title and pause map is a rendered 3D world with large     ║
 ║     landmarks (game/map-*.webp, built by game/bake/map.js). Trail, numbers   ║
 ║     and names are still drawn live on top.                                   ║
@@ -654,8 +657,8 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.23.0">
-<meta name="jq-base" content="50">
+<meta name="jq-version" content="1.24.0">
+<meta name="jq-base" content="51">
 <meta name="jq-date" content="2026-12-25">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest 2027 — Job Search OS</title>
@@ -1631,7 +1634,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.23.0';
+const APP_VERSION = '1.24.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
