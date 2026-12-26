@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.26.1 (mine carts: the lava cavern)        ║
+║  JOBQUEST — Starter Edition  ·  v1.27.0 (a city arena with eight rounds)     ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,9 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_27_0 Game: chapter one is black and white. The arena stands in a dark    ║
+║          city built round it, with five new rounds before the boss, and      ║
+║          the forest run and the trail map match.                             ║
 ║  v1_26_1 Game: the mine cart race now runs through a lava cavern, with       ║
 ║          drip-stone columns, crystals, bends that bank, rubber stamps        ║
 ║          that slam the road, and a lava giant whose shockwaves you jump.     ║
@@ -666,8 +669,8 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.26.1">
-<meta name="jq-base" content="54">
+<meta name="jq-version" content="1.27.0">
+<meta name="jq-base" content="55">
 <meta name="jq-date" content="2026-12-26">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest 2027 — Job Search OS</title>
@@ -1643,7 +1646,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.26.1';
+const APP_VERSION = '1.27.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10405,7 +10408,7 @@ const GAME_STYLES = {
 // chapter, tint, then stops: [style, name, picture, what you do, who says it, the line]
 const GAME_MAP = [
   ['Thrown to the wolves', '#1C222E', [
-    ['arena', 'The arena', 'arena', 'One steel pen, one opening, and a ring of wolves in armor. The crowd is everyone else who applied.', 'The Announcer', 'Fresh from a restructure, please welcome... an applicant!'],
+    ['arena', 'The arena', 'arena', 'One steel pen, one opening, and eight rounds in a stadium at the heart of a black and white city. The crowd is everyone else who applied.', 'The Announcer', 'Fresh from a restructure, please welcome... an applicant!'],
     ['run', 'The great escape', 'escape', 'Loops, springs and gold rings, with the rest of the applicant pool right behind you.', 'What you realize', 'That is not a round. That is the whole job market.']]],
   ['The cave of self-discovery', '#3A2140', [
     ['quest', 'The cave', 'cave', 'Six skills are laid out on the stones, and each one gives you something new to do.', 'By the fire', 'The job description asked for all of them. You check, and you already have them.']]],
