@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.24.0 (jump with half a turbo)             ║
+║  JOBQUEST — Starter Edition  ·  v1.25.0 (three-lap races, flying, new items) ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,12 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_25_0 Game: the speeder race is now three laps of a loop with a cliff     ║
+║          road, a canyon to sail over, a passing sandstorm, rolling rocks,    ║
+║          paperwork to jump and worms. The mine cart race is longer, with     ║
+║          two broken bridges to fly over. Both races: hold to glide, hoops,   ║
+║          a track map, lap times, and items that spin before they settle:     ║
+║          triple letters, bananas and espresso, bombs, wings, fast track.     ║
 ║  v1_24_0 Game: in both races a tap on the big button jumps with half a       ║
 ║     turbo and clears letters and rubble; hold it to drift. Two more taps     ║
 ║     in the air off a ramp add height. Steering is calmer.                    ║
@@ -657,9 +663,9 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.24.0">
-<meta name="jq-base" content="51">
-<meta name="jq-date" content="2026-12-25">
+<meta name="jq-version" content="1.25.0">
+<meta name="jq-base" content="52">
+<meta name="jq-date" content="2026-12-26">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest 2027 — Job Search OS</title>
 
@@ -1634,7 +1640,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.24.0';
+const APP_VERSION = '1.25.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10402,13 +10408,13 @@ const GAME_MAP = [
     ['quest', 'The cave', 'cave', 'Six skills are laid out on the stones, and each one gives you something new to do.', 'By the fire', 'The job description asked for all of them. You check, and you already have them.']]],
   ['The Mines of More Applications', '#1E2650', [
     ['maze', 'The labyrinth', 'maze', 'Find three rings, stay out of the Applicant Tracking Eye, and get past the Bar-Raiser.', 'The Bar-Raiser', 'You shall not pass... to the next stage of the process.'],
-    ['kart', 'The mine cart race', 'mine', 'Three laps against Smeagoal, Gimli Feedback and friends. Drift for a boost, and dodge the ghosting.', 'Gandalf the Greyed Out', 'You shall not parse!']]],
+    ['kart', 'The mine cart race', 'mine', 'Three laps against Smeagoal, Gimli Feedback and friends. Fly the broken bridges, drift for a boost, and dodge the ghosting.', 'Gandalf the Greyed Out', 'You shall not parse!']]],
   ['The AI mountaintop', '#4A2A4E', [
     ['explore', 'The summit', 'summit', 'Find AI skills in the snow, trade know-how round the fire, and open the doors of Kernel Lab.', 'The Oracle of the Summit', 'Seven chips. Enough to cross the dark, if you do not stop to train anything.'],
     ['shooter', 'Starship flight', 'flight', 'The Ghost Fleet drops in from the top. Slash it with the fins, collect better guns.', 'The ship\u2019s radio', 'It is the Ghost Fleet. Every one of them said they would be in touch by Friday.'],
     ['lander', 'The landing', 'landing', 'Thread the canyon, then set the ship down gently. Or don\u2019t.', 'On touchdown', 'For once, you arrived the way you meant to.']]],
   ['Dune: Desolate, Unanswered, Nobody Emails', '#5A3320', [
-    ['kart', 'The speeder race', 'race', 'Six riders and one opening, at the end of a very long canyon.', 'Desert Radio', 'Last call for the speeder race! No cover letter required.'],
+    ['kart', 'The speeder race', 'race', 'Three laps, six riders and one opening. Mind the cliff edge, the canyon jump and the sandstorm.', 'Desert Radio', 'Last call for the speeder race! No cover letter required.'],
     ['story', 'The desert camp', 'dune', 'Earn a desert name, pass the test of the box, and duel the internal candidate.', 'The Reverend Recruiter', 'The take-home assignment. It should only take two to three hours.'],
     ['ride', 'Ride the worm', 'worm', 'Take the biggest thing in the desert north, through the ghosting towers, to your last employer\u2019s gate.', 'The gate', 'Your badge does not open this gate!']]]
 ];
