@@ -56,7 +56,7 @@ const DUNE = (() => {
   /* ---------- sand on the wind: broad faint sheets that slide past the camera ---------- */
   function wind(scene, n = 12, col = '#f3dfb8') {
     const S1 = Array.from({ length: n }, (_, i) => { const s = new T.Sprite(new T.SpriteMaterial({ map: SOFT, color: col, transparent: true, opacity: .1, depthWrite: false })); s.scale.set(26 + i % 4 * 9, 5 + i % 3 * 2, 1); s.o = [(i / n - .5) * 90, 1 + i % 4 * 1.6, -14 - (i * 37 % 70)]; scene.add(s); return s; });
-    return (dt, x, y, z, yaw = Math.PI) => { const fx = Math.sin(yaw), fz = Math.cos(yaw); for (const s of S1) { s.o[0] += dt * (9 + s.o[1]); if (s.o[0] > 48) s.o[0] -= 96; const a = s.o[0], d = -s.o[2]; s.position.set(x + fx * d - fz * a, y + s.o[1] - 1, z + fz * d + fx * a); s.material.opacity = .13 * (1 - Math.abs(a) / 48); } };
+    return (dt, x, y, z, yaw = Math.PI, k = 1) => { const fx = Math.sin(yaw), fz = Math.cos(yaw); for (const s of S1) { s.o[0] += dt * (9 + s.o[1]); if (s.o[0] > 48) s.o[0] -= 96; const a = s.o[0], d = -s.o[2]; s.position.set(x + fx * d - fz * a, y + s.o[1] - 1, z + fz * d + fx * a); s.material.opacity = Math.min(.7, .13 * k) * (1 - Math.abs(a) / 48); s.visible = k > .01; } };
   }
   return { HAZE, air, city, halls, flyer, beat, wind };
 })();
