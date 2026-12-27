@@ -9,7 +9,7 @@ function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s
 const STILL = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- save: chapter, relics and tallies, kept in this browser only ---------- */
-const FRESH = () => ({ ch: 0, stage: 0, best: 0, relics: {}, stance: -1, time: 0, falls: 0, foes: 0, chips: 0, rough: false, race: 0, done: false, hero: 'ryan' });
+const FRESH = () => ({ ch: 0, stage: 0, best: 0, relics: {}, stance: -1, time: 0, falls: 0, foes: 0, chips: 0, rough: false, race: 0, board: null, done: false, hero: 'ryan' });
 let S = FRESH();
 try { const was = JSON.parse(localStorage.getItem('jobquest-game') || '{}'); if (!was.hero && (was.ch || was.stage)) was.hero = 'blue'; /* a quest begun before there was a choice */ S = Object.assign(FRESH(), was); } catch {}
 function save() { try { localStorage.setItem('jobquest-game', JSON.stringify(S)); } catch {} }
@@ -98,6 +98,8 @@ const talk = {
 async function say(who, ...lines) { const r = G.run; for (const l of lines) { await talk.show(who, l); if (r !== G.run) await new Promise(() => {}); } }
 async function ask(who, text, opts) { const r = G.run, i = await talk.show(who, text, opts); if (r !== G.run) await new Promise(() => {}); return i; }
 function goal(t) { const g = $('goal'); if (g.textContent === t) return; g.textContent = t; g.classList.remove('new'); void g.offsetWidth; g.classList.add('new'); }
+/* the finishing place, alone on the white for a second */
+async function finish(p, note) { const e = $('place'); $('pn').textContent = p; $('po').textContent = ['st', 'nd', 'rd'][p - 1] || 'th'; $('pt').textContent = note; e.className = 'on'; await wait(1.2); e.className = ''; await wait(.25); }
 function banner(a, b) { quote.hush(); $('ba').textContent = a; $('bb').textContent = b || ''; const e = $('banner'); e.className = ''; void e.offsetWidth; e.className = 'on'; }
 function fade(on, white) { const f = $('fade'); f.className = (on ? 'on' : '') + (white ? ' white' : ''); return wait(.55); }
 

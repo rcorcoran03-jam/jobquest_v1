@@ -38,5 +38,5 @@ const KERNEL = (() => {
   }
   // q runs 0 to 1 as the Lab opens for business
   function open(g, q) { g.open = q; const e = smooth(0, 1, q); g.glass.color.set('#2a2320').lerp(new T.Color('#ffc46e').multiplyScalar(1.35), smooth(0, .4, q)); g.doors.forEach(d => d.rotation.y = d.q * -1.9 * smooth(.3, 1, q)); g.banners.forEach(b => b.scale.y = .04 + .96 * smooth(.2, .9, q)); g.bulbs.material.color.set('#5a4a3a').lerp(new T.Color('#ffd38a').multiplyScalar(1.7), e); g.warm.intensity = 34 * e; g.glow.material.opacity = .16 * e; }
-  return { ready, chalet, open, lay, C };
+  return { ready, chalet, open, lay, board, C };
 })();
