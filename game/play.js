@@ -183,7 +183,7 @@ function count(t) { $('count').textContent = t || ''; }
 /* ---------- running a chapter ---------- */
 const CH = [];
 function start(ch, st = 0) {
-  G.run++; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); $('hud').classList.remove('low'); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty', 'pic'); $('map').className = ''; SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
+  G.run++; renderer.toneMappingExposure = 1.12; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); $('hud').classList.remove('low'); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty', 'pic'); $('map').className = ''; SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
   S.ch = ch; S.stage = st; S.best = Math.max(S.best, ch); if (G.mode !== 'title') save(); const c = CH[ch]; c.build(st); hudHearts(); $('goal').textContent = ''; $('chap').textContent = c.name; c.tick && G.ticks.push(c.tick); stepCam(.001);
   if (G.mode !== 'title') { G.mode = 'play'; screens(); const f = $('fade'); f.className = 'cut'; void f.offsetWidth; f.className = ''; c.script(st); }
 }
@@ -212,7 +212,7 @@ async function skipScene() {
   if (G.run === run) { V.cut = true; $('banner').className = ''; } sceneT = 0; skipButtons(0);
 }
 function skipButtons(dt) {
-  sceneT = inScene() ? sceneT + dt : 0; const s = G.mode === 'play' && !hero.dead && STORY[S.ch + '.' + S.stage], j = $('jump'); $('skip').hidden = sceneT < .35; if (s) j.textContent = s[0]; j.hidden = !s; const fly = G.mode === 'play' && !hero.dead && S.ch === 3 && S.stage === 2 && FLIGHT.canyon; $('flip').hidden = !fly; document.body.classList.toggle('skips', !!s || fly || sceneT >= .35);
+  sceneT = inScene() ? sceneT + dt : 0; const s = G.mode === 'play' && !hero.dead && STORY[S.ch + '.' + S.stage], j = $('jump'); $('skip').hidden = sceneT < .35; document.body.classList.toggle('scene', sceneT >= .35); if (s) j.textContent = s[0]; j.hidden = !s; const fly = G.mode === 'play' && !hero.dead && S.ch === 3 && S.stage === 2 && FLIGHT.canyon; $('flip').hidden = !fly; document.body.classList.toggle('skips', !!s || fly || sceneT >= .35);
 }
 
 let last = 0, slowT = 0, seenT = 0;

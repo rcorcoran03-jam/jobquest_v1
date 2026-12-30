@@ -96,7 +96,7 @@ const FILM = (() => {
     init, size, get on() { return on; }, off() { on = false; for (const t of [full, a, b, c, d]) if (t) t.dispose(); },
     draw(s, cam1) {
       if (!on) { renderer.setRenderTarget(null); renderer.render(s, cam1); return; } size(); renderer.setRenderTarget(full); renderer.render(s, cam1); const n = renderer.info.render.calls, tr = renderer.info.render.triangles; this.calls = n; this.tris = tr;
-      const M = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; mats.pick.uniforms.t.value = full.texture; mats.pick.uniforms.p.value.set(1 / W, 1 / H); pass(mats.pick, a); smear(a, b, a); smear(a, d, c); const u = mats.last.uniforms; u.t.value = full.texture; u.b1.value = a.texture; u.b2.value = c.texture; u.r.value = W / H; pass(mats.last, null); renderer.shadowMap.autoUpdate = M;
+      const M = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; mats.pick.uniforms.t.value = full.texture; mats.pick.uniforms.p.value.set(1 / W, 1 / H); pass(mats.pick, a); smear(a, b, a); smear(a, d, c); const u = mats.last.uniforms; u.t.value = full.texture; u.b1.value = a.texture; u.b2.value = c.texture; u.r.value = W / H; u.e.value = renderer.toneMappingExposure; pass(mats.last, null); renderer.shadowMap.autoUpdate = M;
     }
   };
 })();
