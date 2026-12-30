@@ -13,6 +13,7 @@ const REAL = (() => {
     rock: relief((x, y) => { const w = fbm(x, y, 4, 21) * .16, v = (y + w) * 13, i = Math.floor(v), f = v - i, L = hash(wrap(i, 13), 0, 22), M = hash(wrap(i + 1, 13), 0, 22), [a, b] = cells(x, y + w, 6, 4, 25); return lerp(L, M, smooth(.72, 1, f)) * .5 + smooth(0, .12, b - a) * .22 + fbm(x, y, 9, 23) * .32; }),
     metal: relief((x, y) => { let h = .62; const row = Math.floor(y * 3), u = wrap(x * 3 + (row % 2) * .5, 1), v = y * 3 - row, e = Math.min(u, 1 - u, v, 1 - v); h *= smooth(0, .022, e) * .55 + .45; for (const p of [.09, .91]) for (const q of [.09, .36, .64, .91]) if (Math.hypot(u - q, v - p) < .021) h += .22; return h + (fbm(x, y, 6, 31) - .5) * .16 + (fbm(x, y, 5, 33, 3, 60) - .5) * .16; }),
     weave: relief((x, y) => { const a = Math.sin(x * 48 * TAU), b = Math.sin(y * 48 * TAU), o = (Math.floor(x * 48) + Math.floor(y * 48)) % 2; return .3 + (o ? a * a : b * b) * .3 + fbm(x, y, 5, 41) * .34; }),
+    worn: relief((x, y) => { const p = fbm(x, y, 9, 61, 5), s = fbm(x, y, 7, 63, 3, 60), e = smooth(.612, .645, p * .8 + s * .26); return .36 + e * .4 + fbm(x, y, 26, 65, 2) * .12; }),
     skin: relief((x, y) => { const [a, b] = cells(x, y, 34, 34, 51); return .4 + smooth(0, .4, b - a) * .22 + fbm(x, y, 8, 52) * .3; })
   };
   // o: tile = repeats per metre, deep = how strong the relief is, tone = how much the hollows darken, shine = how much they dull, stretch = [x, y, z]
@@ -37,6 +38,8 @@ const REAL = (() => {
         { float f = 1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.); totalEmissiveRadiance += uRim * f * f * f * ${n(rim)} * (.35 + .65 * clamp(normal.y * .5 + .5, 0., 1.)); }`);
     }; m.customProgramCacheKey = () => 'real' + [tex, tile, deep, tone, shine, rim, far, stretch].join(); return m;
   }
+  /* paint that has seen some desert: chipped through to bare metal in patches, dusty underneath */
+  function chipped(o, bare = '#9a938a') { const m = surface('worn', { tile: .55, deep: .22, tone: .2, shine: .5, rim: .7 }, { roughness: .55, metalness: .25, envMapIntensity: 1.2, ...o }), was = m.onBeforeCompile, key = m.customProgramCacheKey, c = new T.Color(bare); m.onBeforeCompile = s => { was(s); s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb *= 1. + (rH', `diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${[c.r, c.g, c.b].map(v => v.toFixed(3))}), smoothstep(.56, .7, rH) * .8); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .31, .21), smoothstep(.25, -.45, rP.y) * .45); diffuseColor.rgb *= 1. + (rH`); }; m.customProgramCacheKey = () => key() + 'chip' + bare; return m; }
   const MAT = {
     hide: surface('hide', { tile: .17, deep: 2.1, tone: .62, shine: .5, rim: .5 }, { roughness: .78, side: T.DoubleSide }), flesh: surface('hide', { tile: .5, deep: 1.4, tone: .4, rim: .2 }, { roughness: .42, side: T.DoubleSide }), bone: surface('skin', { tile: .8, deep: .5, tone: .3 }, { roughness: .38 }),
     sand: surface('sand', { tile: .17, deep: .66, tone: .15, rim: .12, far: .19 }, { roughness: .96 }), rock: surface('rock', { tile: .16, deep: 1.9, tone: .52, rim: .22 }, { roughness: .93 }),
@@ -125,5 +128,5 @@ const REAL = (() => {
   const shell = col => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { col: { value: new T.Color(col) }, opacity: { value: 0 }, t: { value: 0 } }, vertexShader: 'varying vec3 n, e; varying vec3 p; void main() { p = position; vec4 v = modelViewMatrix * vec4(position, 1.); e = -v.xyz; n = normalMatrix * normal; gl_Position = projectionMatrix * v; }',
     fragmentShader: 'uniform vec3 col; uniform float opacity, t; varying vec3 n, e, p; void main() { float f = 1. - abs(dot(normalize(n), normalize(e))), w = .5 + .5 * sin(p.y * 26. - t * 22.); gl_FragColor = vec4(col * (1.2 + f), (pow(f, 2.6) * 1.3 + .05 + w * .07) * opacity);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
   const STONE = surface('rock', { tile: .085, deep: 1.7, tone: .42, rim: .5 }, { roughness: .9 }), ROOF = surface('rock', { tile: .05, deep: 1.8, tone: .5, rim: .3 }, { roughness: .95, side: T.DoubleSide }), ICE = surface('sand', { tile: .13, deep: .4, tone: .1, shine: .7, rim: .3 }, { roughness: .5, side: T.DoubleSide }), GRIT = surface('rock', { tile: .3, deep: 1.5, tone: .4, rim: .4 }, { roughness: .9 });
-  return { MAT, surface, STONE, ROOF, GRIT, ICE, shell, soldier, rider, worm: worm1, crag, air, puff, drift, dust };
+  return { MAT, surface, chipped, STONE, ROOF, GRIT, ICE, shell, soldier, rider, worm: worm1, crag, air, puff, drift, dust };
 })();
