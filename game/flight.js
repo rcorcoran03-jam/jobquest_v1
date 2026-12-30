@@ -57,7 +57,7 @@ const FLIGHT = (() => {
     return Array.from({ length: 5 }, () => { const m = new T.Mesh(geo, REAL.MAT.metal), ring = new T.Mesh(new T.RingGeometry(WIDE - .3, WIDE, 44), red(.9)), dot = new T.Mesh(new T.CircleGeometry(WIDE, 40), red(.14)), shut = new T.Mesh(new T.RingGeometry(WIDE - .14, WIDE, 44), red(.8)); m.scale.setScalar(1.3); at(halo('#ffb03a', 5, .95), 0, 0, -1.4, m); ring.add(dot, shut); for (const o of [ring, dot, shut]) o.renderOrder = 3; m.visible = ring.visible = false; m.frustumCulled = false; G.scene.add(m, ring); return { m, ring, shut, on: false }; });
   }
   // never two dangers at once: no rocket lands while the ship is threading rock or dodging the worm
-  const clearAt = d => list.every(o => o.kind === 'gate' || o.kind === 'chip' || Math.abs(-o.wz - d) > (o.kind === 'worm' ? 32 : 22));
+  const clearAt = d => list.every(o => o.kind === 'gate' || o.kind === 'chip' || Math.abs(-o.wz - d) > (o.kind === 'worm' ? 34 : 25));
   function fire(n) {
     const e = f.shells.find(q => !q.on); if (!e) return false; Object.assign(e, { on: true, done: false, hp: 2, t: 0, x: n.x, y: n.y + 4.4, z: n.z + f.d + 1.5, tx: clamp(f.x + f.vx * .2, -9, 9), ty: clamp(f.y + f.vy * .2, 5.5, 18) }); e.m.position.set(e.x, e.y, e.z); e.m.visible = e.ring.visible = true; n.shot = G.t; f.fired++; SOUND.play('rocket'); spray(e.x, e.y, e.z, ['#fff0d4', '#ffb03a', '#8f8a80'], 14, 5, { size: 2.4 }); return true;
   }
