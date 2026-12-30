@@ -1,7 +1,7 @@
-/* The Internal Candidate: an arena round played as baseball, through your own eyes. Your HR business partner is warm, sure of you, and throws ten questions,
-   one for each working day before your last. Hold to load the swing, tap to swing as the rings meet. How far an answer goes decides what the stands make of it. */
+/* The Internal Candidate: an arena round played as baseball, through your own eyes. Your HR business partner is warm, sure of you, and throws six questions
+   (ten until Dec 30 2026, which ran long). Hold to load the swing, tap to swing as the rings meet. How far an answer goes decides what the stands make of it. */
 const SLAM = (() => {
-  const DAYS = 10, EYE = [-.3, 1.66, 9], PLATE = 6.9, MOUND = -2.6, LAG = .1, FULLY = 4.4, TOO = 5;
+  const DAYS = 6, EYE = [-.3, 1.66, 9], PLATE = 6.9, MOUND = -2.6, LAG = .1, FULLY = 4.4, TOO = 5;
   const WHO = 'Your HR business partner';
   /* what they say, what they then ask, and what they make of a good answer. b broad, s oddly specific, a awkward */
   const ASKS = [
@@ -35,7 +35,7 @@ const SLAM = (() => {
     none: ['And moving on...', 'Mm. Moving on.', '...Okay! Next one.', 'Right. So.'],
     stall: ['Sorry, one second. Someone is at my door.', 'Let me just find where I wrote that down.', 'Bear with me. My screen says I am presenting.']
   };
-  const PITCH = { fast: ['Fastball', 1], curve: ['Curveball', 1.3], sink: ['Sinker', 1.15], knuckle: ['Knuckleball', 1.6] }, ORDER = ['fast', 'curve', 'fast', 'sink', 'knuckle', 'curve', 'fast', 'knuckle', 'sink', 'knuckle'];
+  const PITCH = { fast: ['Fastball', 1], curve: ['Curveball', 1.3], sink: ['Sinker', 1.15], knuckle: ['Knuckleball', 1.6] }, ORDER = ['fast', 'curve', 'sink', 'knuckle', 'fast', 'knuckle'];
   let on = false, mood = .3, A, st, rig, bat, hrbp, ball, ring, ring2, load, cocked, swing, aimAt, fov, bases, runs, best, far, over;
   const pick = a => { const L = a.filter(x => !used.has(x)), v = (L.length ? L : a)[Math.random() * (L.length || a.length) | 0]; used.add(v); return v; }, used = new Set();
   const card = (lead, q, reply = '', side = '') => { $('ask').hidden = false; $('ask').classList.remove('in'); void $('ask').offsetWidth; $('ask').classList.add('in'); $('al').textContent = lead; $('aq').textContent = q; $('ar').textContent = reply; $('as').textContent = side; $('al').hidden = !lead; $('aq').hidden = !q; $('ar').hidden = !reply; $('as').hidden = !side; }, hide = () => $('ask').hidden = true;
@@ -100,9 +100,9 @@ const SLAM = (() => {
     const m = at(solid([[cy(1.5, 1.9, .24, 0, .1, 0), '#8f9096'], [bx(.7, .06, .18, 0, .25, .3), '#ffffff']]), 0, 0, MOUND, s); all.push(m); return () => all.forEach(o => s.remove(o));
   }
   async function pitch(day) {
-    const s = st, [, lead, q, good] = day === DAYS ? LAST : asks[day - 1], kind = ORDER[day - 1], stall = day === 4 || day === 8; s.done = null; s.fly = null; s.power = null; s.when = null; ball.visible = false; count(`Day ${day} of ${DAYS}`); mood = .25;
+    const s = st, [, lead, q, good] = day === DAYS ? LAST : asks[day - 1], kind = ORDER[day - 1], stall = day === 4; s.done = null; s.fly = null; s.power = null; s.when = null; ball.visible = false; count(`Question ${day} of ${DAYS}`); mood = .25;
     $('banner').className = ''; card(lead, q); SOUND.play('blip'); s.live = true; await wait(1.7 + q.length * .022 + Math.random() * .7); if (stall) { card(pick(SAY.stall), q); await wait(2.3); }
-    s.wind = 1; await wait(.65); s.wind = 0; s.throw = 0; await wait(.12); s.ball = { kind, T: PITCH[kind][1] * (day === 1 ? 1.35 : day < 6 ? 1.08 : 1), x: (Math.random() - .5) * (tall() ? .34 : .6) - .14, y: 1.12 + Math.random() * .42, dir: Math.random() < .5 ? -1 : 1, seed: Math.random() * 99, guide: day < 4 ? 1 : .55 }; s.t = 0; SOUND.play('pitch'); $('as').hidden = false; $('as').textContent = PITCH[kind][0];
+    s.wind = 1; await wait(.65); s.wind = 0; s.throw = 0; await wait(.12); s.ball = { kind, T: PITCH[kind][1] * (day === 1 ? 1.35 : day < 5 ? 1.08 : 1), x: (Math.random() - .5) * (tall() ? .34 : .6) - .14, y: 1.12 + Math.random() * .42, dir: Math.random() < .5 ? -1 : 1, seed: Math.random() * 99, guide: day < 4 ? 1 : .55 }; s.t = 0; SOUND.play('pitch'); $('as').hidden = false; $('as').textContent = PITCH[kind][0];
     await until(() => s.done); s.live = false; const d = s.done; let say1, side = '', none = Math.random() < .2 && day !== DAYS && day > 1;
     if (d.kind === 'miss') { hide(); banner(d.note, d.why); mood = .05; SOUND.play('boo'); hurt(.5); if (hero.dead) { return new Promise(() => {}); } say1 = pick(SAY.miss); far.push(0); }
     else {
@@ -117,7 +117,7 @@ const SLAM = (() => {
   let asks = [];
   async function play(ctx, touch) {
     A = ctx; const s = G.scene; used.clear(); bases = [0, 0, 0]; runs = 0; best = 0; far = []; load = cocked = swing = 0; over = false; fov = tall() ? 63 : 45; mood = .3; aimAt = V3(0, 1.8, MOUND); G.lock++; hero.vx = hero.vz = 0; hero.swing = 0;
-    { const by = k => { const L = ASKS.filter(a => a[0] === k); for (let i = L.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; }, B = by('b'), Sp = by('s'), Aw = by('a'); asks = [B[0], Sp[0], Aw[0], B[1], Sp[1], Aw[1], Sp[2], B[2], Aw[2]]; }
+    { const by = k => { const L = ASKS.filter(a => a[0] === k); for (let i = L.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; }, B = by('b'), Sp = by('s'), Aw = by('a'); asks = [B[0], Sp[0], Aw[0], Sp[1], Aw[1]]; }
     hrbp = person({ skin: '#c98f63', hair: '#2a1a16', top: '#c5283d', trim: '#ffd9a0', tie: '#f4f6fb', legs: '#23242a', boots: '#101114', tailored: 1, lapel: '#a81f33', size: 1.28, eyes0: '#33200f' }); hrbp.root.position.set(0, 0, -15.5); s.add(hrbp.root); const clip = at(solid([[bx(.34, .46, .03), '#c5283d'], [bx(.29, .38, .02, 0, -.02, .025), '#ffffff'], [bx(.12, .05, .04, 0, .22, .02), '#c9ccd2']]), 0, -.05, .06, hrbp.elbows[0]); clip.position.set(0, -.24, .1); clip.rotation.x = -1.2; const shd = shade(.62); const un = field(s);
     ball = new T.Group(); ball.add(solid([[new T.SphereGeometry(.15, 20, 14), '#f0263a'], ...[-1, 1].map(q => [new T.TorusGeometry(.125, .013, 6, 24).rotateY(q * .9).translate(q * .062, 0, 0), '#ffffff'])]), halo('#ff5a66', .95, .4)); ball.visible = false; s.add(ball); const rm = c => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, depthTest: false }); ring = new T.Mesh(new T.RingGeometry(.198, .224, 48), rm('#ffffff')); ring2 = new T.Mesh(new T.RingGeometry(.21, .232, 48), rm('#ffd257')); ring.visible = ring2.visible = false; s.add(ring, ring2);
     const O = outfit(); rig = { g: new T.Group(), arms: [] }; bat = new T.Group(); const blade = swordModel(O.pen); blade.scale.setScalar(.7); rig.glow = halo('#48dcf0', .62, 0); bat.add(blade, rig.glow); rig.g.add(bat); for (let i = 0; i < 2; i++) { const h = solid([[bl(.062, 0, 0, 0, 1, 1.05, 1.05), O.skin], [cy(.058, .05, .05, 0, .07, 0), O.trim], [cy(.09, .056, .7, 0, .43, 0), O.sleeve || O.top]]); rig.arms.push(h); rig.g.add(h); } rig.g.traverse(o => o.castShadow = false); rig.g.visible = false; s.add(rig.g);
@@ -130,10 +130,10 @@ const SLAM = (() => {
     // and into your own eyes
     look(.9, 2.3, 10.6, 0, 1.7, MOUND, { cut: true, k: 2, exact: 1, fov: tall() ? 63 : 45 }); hero.yaw = Math.PI; hero.pose = { guard: 1 }; await wait(1.1); await tween(.75, q => { const e = q * q; look(lerp(.9, EYE[0], e), lerp(2.3, EYE[1], e), lerp(10.6, 6.4, e), 0, 1.7, MOUND, { cut: true, exact: 1, fov: tall() ? 63 : 45 }); hero.show = q < .8; }); hero.show = false; hero.m.root.visible = false; hero.sh.visible = false; hero.pose = {};
     on = true; st.eyes = true; G.rail = rail; document.body.classList.add('slam'); $('atk').dataset.word = 'Swing'; $('roll').dataset.word = 'Hold to load'; $('hud').classList.remove('low'); diamond(); SOUND.music('boss'); goal(touch ? 'Hold Load, then tap Swing as the rings meet.' : 'Hold Shift to load. Press Space as the rings meet.'); G.lock--; await wait(.6);
-    for (let d = 1; d <= DAYS; d++) { await pitch(d); if (d === 3) goal(''); if (d === 5) goal('Holding for more than 5 seconds over-prepares it.'); if (d === 6) goal(''); }
-    // two weeks are up
+    for (let d = 1; d <= DAYS; d++) { await pitch(d); if (d === 3) goal(''); if (d === 4) goal('Holding for more than 5 seconds over-prepares it.'); if (d === 5) goal(''); }
+    // time is up
     const hits = far.filter(f => f >= 150).length, record = best > (S.slam || 0); if (record) { S.slam = best; save(); } st.live = false; goal(''); count(''); SOUND.music('cave'); mood = .3; G.lock++; $('bases').hidden = true; await wait(.3);
-    await say(WHO, 'And that is two weeks! This has been wonderful. Truly.', hits >= 8 ? 'You are the strongest internal candidate I have ever met. I told the panel so. They asked, "Who?"' : hits >= 5 ? 'You were so close to exactly what we described. I am going to change the description.' : 'I have marked you as "relevant, historically."', 'The role has just been put on hold. It was always a little bit on hold.', 'But please do not lose heart. I am advocating for you, in rooms you will not be in.');
+    await say(WHO, 'And that is our time! This has been wonderful. Truly.', hits >= 5 ? 'You are the strongest internal candidate I have ever met. I told the panel so. They asked, "Who?"' : hits >= 3 ? 'You were so close to exactly what we described. I am going to change the description.' : 'I have marked you as "relevant, historically."', 'The role has just been put on hold. It was always a little bit on hold.', 'But please do not lose heart. I am advocating for you, in rooms you will not be in.');
     await say('', `${best ? `Your best answer went ${best} feet.` : 'Not one answer left the ground.'} ${runs === 1 ? 'One run scored' : runs + ' runs scored'}. Nobody wrote it down.`, 'You check, and you are still relevant.');
     st.eyes = false; A.open('north'); hrbp.root.rotation.y = Math.PI; st.walk = 4.4; look(1.4, 2, 2, 0, 1.6, -14, { k: 2, exact: 1, fov: tall() ? 60 : 50 }); rig.g.visible = false; await tween(1.7, q => { hrbp.root.position.z = lerp(MOUND, -19.5, q); }); un(); for (const o of [hrbp.root, ball, ring, ring2, rig.g, shd]) s.remove(o); off(); hero.show = true; hero.ghost = false; hero.x = 0; hero.z = 3; hero.yaw = Math.PI; V.yaw = 0; unlook(true); SOUND.music('wolves'); G.lock--;
   }
