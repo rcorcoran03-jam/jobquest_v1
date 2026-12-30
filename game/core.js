@@ -105,7 +105,7 @@ function fade(on, white) { const f = $('fade'); f.className = (on ? 'on' : '') +
 
 /* short words that float up from a place in the world */
 const floats = [];
-function float(text, x, y, z, cls = '', who = '', must = false) { if (cls === 'bark') return quote.say(text, who, must); if (floats.length > 14) floats.shift().e.remove(); const e = document.createElement('span'); e.textContent = text; e.className = cls; $('floats').append(e); floats.push({ e, x, y, z, t: 0, life: 1.1 }); }
+function float(text, x, y, z, cls = '', who = '', must = false) { if (cls === 'bark') return quote.say(text, who, must); if (floats.some(f => f.e.textContent === text && f.t < .3 && Math.hypot(f.x - x, f.z - z) < 3)) return; if (floats.length > 14) floats.shift().e.remove(); const e = document.createElement('span'); e.textContent = text; e.className = cls; $('floats').append(e); floats.push({ e, x, y, z, t: 0, life: 1.1 }); }
 /* things the world says out loud: one small box at the side, one at a time, with long gaps so it never covers the action */
 const quote = {
   GAP: 22, t: 0, rest: 5, said: [],
@@ -117,7 +117,12 @@ const quote = {
 const PV = new T.Vector3();
 function stepFloats(dt, cam) {
   quote.step(dt);
-  for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; if (f.t > f.life) { f.e.remove(); floats.splice(i, 1); continue; } PV.set(f.x, f.y + f.t * .7, f.z).project(cam); const off = PV.z > 1, half = f.e.offsetWidth / 2 + 8; f.e.style.transform = `translate(${clamp((PV.x + 1) / 2 * innerWidth, half, innerWidth - half)}px,${(1 - PV.y) / 2 * innerHeight}px) translate(-50%,-50%)`; f.e.style.opacity = off ? 0 : Math.min(1, (f.life - f.t) * 3); }
+  const taken = []; // newest first: an older word that would land on one already placed moves up out of its way
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i]; f.t += dt; if (f.t > f.life) { f.e.remove(); floats.splice(i, 1); continue; } PV.set(f.x, f.y + f.t * .7, f.z).project(cam); const off = PV.z > 1; f.w ||= f.e.offsetWidth; f.h ||= f.e.offsetHeight; const half = f.w / 2 + 8, x = clamp((PV.x + 1) / 2 * innerWidth, half, innerWidth - half); let y = (1 - PV.y) / 2 * innerHeight;
+    if (!off) { for (let n = 0; n < 6; n++) { const q = taken.find(o => Math.abs(o.x - x) < (o.w + f.w) / 2 + 6 && Math.abs(o.y - y) < (o.h + f.h) / 2); if (!q) break; y = q.y - (q.h + f.h) / 2 - 1; } taken.push({ x, y, w: f.w, h: f.h }); }
+    f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = off ? 0 : Math.min(1, (f.life - f.t) * 3);
+  }
 }
 
 /* ---------- sound: all synthesised, nothing sampled ---------- */
@@ -143,7 +148,7 @@ const SOUND = (() => {
     // eaten: two wet gulps, then a bright rise; nom is one bite, a step up the scale each time
     gulp: t => { tone(210, t, .16, 'sine', .5, out, 70); tone(170, t + .13, .2, 'sine', .5, out, 55); hiss(t, .18, 420, .3); [72, 76, 79, 84, 88].forEach((n, i) => tone(hz(n), t + .2 + i * .065, .42, 'triangle', .2)); hiss(t + .3, .5, 6000, .12); },
     nom: t => { const n = [67, 69, 72, 74, 76, 79, 81, 84][nomI++ % 8]; tone(hz(n), t, .13, 'triangle', .17); tone(hz(n) / 2, t, .1, 'sine', .2, out, hz(n) / 4); },
-    launch: t => { hiss(t, .9, 900, .4); tone(180, t, .7, 'sawtooth', .1, out, 620); },
+    rocket: t => { hiss(t, .9, 900, .4); tone(180, t, .7, 'sawtooth', .1, out, 620); },
     zap: t => { tone(1500, t, .2, 'sawtooth', .1, out, 160); hiss(t, .16, 3800, .35); }, shield: t => { tone(620, t, .4, 'sine', .22, out, 310); tone(934, t, .3, 'sine', .1, out, 470); hiss(t, .12, 2400, .25); },
     blip: t => tone(hz(76), t, .07, 'triangle', .14), swing: t => hiss(t, .16, 1800, .5), hit: t => { tone(240, t, .14, 'square', .16, out, 90); hiss(t, .1, 900, .6); }, hurt: t => { tone(200, t, .35, 'sawtooth', .22, out, 60); },
     roll: t => hiss(t, .22, 700, .4), spin: t => { hiss(t, .45, 1300, .7); tone(300, t, .4, 'triangle', .2, out, 900); }, pop: run([72, 79], .05, 'triangle', .2, .2), howl: t => { tone(290, t, .9, 'sine', .22, out, 560); tone(560, t + .85, 1.1, 'sine', .22, out, 330); },
@@ -153,7 +158,7 @@ const SOUND = (() => {
   };
   return {
     init() { if (ac) { ac.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); out = ac.createGain(); out.gain.value = muted ? 0 : .8; out.connect(ac.createDynamicsCompressor()).connect(ac.destination); music = ac.createGain(); music.gain.value = .32; music.connect(out); eng = ac.createOscillator(); eng.type = 'sawtooth'; engF = ac.createBiquadFilter(); engF.type = 'lowpass'; engG = ac.createGain(); engG.gain.value = 0; eng.connect(engF).connect(engG).connect(out); eng.start(); noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; },
-    hush: false, play(n) { if (!this.hush && ac && ac.state === 'running') fx[n](ac.currentTime); }, music(n) { if (song !== SONGS[n]) { song = SONGS[n] || null; step = 0; } },
+    hush: false, last: {}, play(n) { if (this.hush || !ac || ac.state !== 'running' || ac.currentTime - (this.last[n] ?? -1) < .04) return; this.last[n] = ac.currentTime; fx[n](ac.currentTime); }, music(n) { if (song !== SONGS[n]) { song = SONGS[n] || null; step = 0; } },
     tick() {
       if (!ac || !song || ac.state !== 'running') return; const e = 30 / song.bpm; if (next < ac.currentTime) next = ac.currentTime + .05;
       while (next < ac.currentTime + .2) { const k = step % 32, b = song.bass[k >> 3], n = song.mel[k], d = song.drum[k % 16]; if (n) { tone(hz(n), next, e * 2.4, song.wave, song.wave === 'sawtooth' || song.wave === 'square' ? .11 : .26, music); tone(hz(n + 12), next, e, 'sine', .06, music); } if (k % 8 === 0) { tone(hz(b), next, e * 7, 'triangle', .42, music); tone(hz(b + 7), next, e * 7, 'sine', .14, music); } else if (song.bpm > 120 && k % 2 === 0) tone(hz(b), next, e, 'triangle', .34, music); if (d === 'x') tone(110, next, .16, 'sine', .8, music, 42); if (d === 'h') hiss(next, .05, 6500, .22, music); step++; next += e; }
