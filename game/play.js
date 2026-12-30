@@ -187,7 +187,7 @@ function pause() { if (G.mode !== 'play') return; G.mode = 'paused'; SOUND.quiet
 function resume() { if (G.mode !== 'paused') return; G.mode = 'play'; SOUND.quiet(false); for (const k in keys) keys[k] = 0; screens(); document.activeElement && document.activeElement.blur(); }
 
 function step(dt) {
-  readInput(); if (stopT > 0) { stopT -= dt; dt *= .08; } if (G.slow > 0) { G.slow -= dt; dt *= .38; } document.body.classList.toggle('slow', G.slow > 0);
+  readInput(); if (stopT > 0) { stopT -= dt; dt *= .08; } if (G.slow > 0) { G.slow -= dt; dt *= .38; } document.body.classList.toggle('slow', G.slow > 0 && !G.rail);
   G.t += dt; if (G.mode === 'play') S.time += dt; stepWaits();
   if (G.rail) G.rail(dt); else { stepHero(dt); stepFoes(dt); stepShots(dt); }
   const run = G.run; for (const f of [...G.ticks]) { const gone = f(dt); if (G.run !== run) break; if (gone) G.ticks = G.ticks.filter(q => q !== f); }
