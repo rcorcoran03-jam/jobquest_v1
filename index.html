@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.32.0 (the ride looks real)                ║
+║  JOBQUEST — Starter Edition  ·  v1.33.0 (the internal candidate)             ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,11 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_33_0 Game: a new arena round, The Internal Candidate (game/slam.js).     ║
+║          Your HR business partner says you are a strong fit, then throws ten ║
+║          questions as baseball pitches, seen through your own eyes: fastball,║
+║          curveball, sinker, knuckleball. Hold to load, tap to swing. Loading ║
+║          for over five seconds over-prepares it. Nine arena rounds now.      ║
 ║  v1_32_0 Game: a new look for the worm ride. Armoured soldiers and a rider   ║
 ║          in lifelike proportions, cracked worm hide, rippled sand, layered   ║
 ║          rock, worn metal, and soft dust and smoke (game/real.js). The closing║
@@ -696,8 +701,8 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.32.0">
-<meta name="jq-base" content="64">
+<meta name="jq-version" content="1.33.0">
+<meta name="jq-base" content="65">
 <meta name="jq-date" content="2026-12-30">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest 2027 — Job Search OS</title>
@@ -1673,7 +1678,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.32.0';
+const APP_VERSION = '1.33.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10435,7 +10440,7 @@ const GAME_STYLES = {
 // chapter, tint, then stops: [style, name, picture, what you do, who says it, the line]
 const GAME_MAP = [
   ['Thrown to the wolves', '#1C222E', [
-    ['arena', 'The arena', 'arena', 'One steel pen, one opening, and eight rounds in a stadium at the heart of a black and white city. The crowd is everyone else who applied.', 'The Announcer', 'Fresh from a restructure, please welcome... an applicant!'],
+    ['arena', 'The arena', 'arena', 'One steel pen, one opening, and nine rounds in a stadium at the heart of a black and white city. One of them is baseball. The crowd is everyone else who applied.', 'The Announcer', 'Fresh from a restructure, please welcome... an applicant!'],
     ['run', 'The great escape', 'escape', 'Loops, springs and gold rings, with the rest of the applicant pool right behind you.', 'What you realize', 'That is not a round. That is the whole job market.']]],
   ['The cave of self-discovery', '#3A2140', [
     ['quest', 'The cave', 'cave', 'Six skills are laid out on the stones, and each one gives you something new to do.', 'By the fire', 'The job description asked for all of them. You check, and you already have them.']]],

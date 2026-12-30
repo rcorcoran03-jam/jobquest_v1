@@ -9,7 +9,7 @@ function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s
 const STILL = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- save: chapter, relics and tallies, kept in this browser only ---------- */
-const FRESH = () => ({ ch: 0, stage: 0, best: 0, relics: {}, stance: -1, time: 0, falls: 0, foes: 0, chips: 0, rough: false, race: 0, board: null, done: false, hero: 'ryan' });
+const FRESH = () => ({ ch: 0, stage: 0, best: 0, relics: {}, stance: -1, slam: 0, time: 0, falls: 0, foes: 0, chips: 0, rough: false, race: 0, board: null, done: false, hero: 'ryan' });
 let S = FRESH();
 try { const was = JSON.parse(localStorage.getItem('jobquest-game') || '{}'); if (!was.hero && (was.ch || was.stage)) was.hero = 'blue'; /* a quest begun before there was a choice */ S = Object.assign(FRESH(), was); } catch {}
 function save() { try { localStorage.setItem('jobquest-game', JSON.stringify(S)); } catch {} }
@@ -43,6 +43,7 @@ function bindTouch() {
   v.addEventListener('pointerdown', e => {
     if (G.mode !== 'play') return;
     if (talk.open) return talk.next();
+    if (SLAM.on) { input.atk = true; return; } // at the plate, a tap anywhere swings
     if (e.pointerType === 'mouse') { input.atk = true; keys.a = 1; return; }
     if (stick.id == null && e.clientX < innerWidth * .62) { stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = stick.side = 0; pad.style.left = e.clientX + 'px'; pad.style.top = e.clientY + 'px'; pad.className = 'on'; }
   });
@@ -59,7 +60,7 @@ function readInput() {
   let side = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + (stick.side || 0), x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + stick.x, y = (keys.u ? 1 : 0) - (keys.d ? 1 : 0) + stick.y, held = !!keys.a;
   const p = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean);
   if (p) { if (Math.hypot(p.axes[0], p.axes[1]) > .2) { x += p.axes[0]; y -= p.axes[1]; side += p.axes[0]; } const b = (p.buttons[0].pressed ? 1 : 0) | (p.buttons[1].pressed || p.buttons[2].pressed ? 2 : 0), d = b & ~padWas; padWas = b; if (d & 1) { if (talk.open) talk.next(); else input.atk = true; } if (d & 2) input.roll = true; held = held || !!(b & 1); }
-  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } input.x = x; input.y = y; input.side = clamp(side, -1, 1); input.held = held;
+  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } input.x = x; input.y = y; input.side = clamp(side, -1, 1); input.held = held; input.load = !!keys.c || !!(p && (p.buttons[1].pressed || p.buttons[2].pressed));
 }
 
 /* ---------- the cockpit stick: pull back to climb, like a real one, until the player flips it ---------- */
@@ -149,6 +150,10 @@ const SOUND = (() => {
     gulp: t => { tone(210, t, .16, 'sine', .5, out, 70); tone(170, t + .13, .2, 'sine', .5, out, 55); hiss(t, .18, 420, .3); [72, 76, 79, 84, 88].forEach((n, i) => tone(hz(n), t + .2 + i * .065, .42, 'triangle', .2)); hiss(t + .3, .5, 6000, .12); },
     nom: t => { const n = [67, 69, 72, 74, 76, 79, 81, 84][nomI++ % 8]; tone(hz(n), t, .13, 'triangle', .17); tone(hz(n) / 2, t, .1, 'sine', .2, out, hz(n) / 4); },
     rocket: t => { hiss(t, .9, 900, .4); tone(180, t, .7, 'sawtooth', .1, out, 620); },
+    // the ballpark: a pen meeting a question, a swing, a throw, and what the stands think of it
+    crack: t => { tone(1900, t, .05, 'square', .22, out, 500); tone(320, t, .12, 'triangle', .5, out, 120); hiss(t, .07, 3200, .9); }, whiff: t => hiss(t, .2, 1100, .6), pitch: t => { hiss(t, .28, 2100, .35); tone(520, t, .2, 'sine', .08, out, 260); },
+    cheer: t => { for (let i = 0; i < 7; i++) hiss(t + i * .16, .75, 900 + (i * 397) % 1300, .34); tone(620, t + .1, .8, 'sine', .05, out, 1100); tone(740, t + .4, .8, 'sine', .04, out, 1240); }, clap: t => { for (let i = 0; i < 9; i++) hiss(t + i * .11 + (i % 3) * .02, .05, 1700 + (i * 211) % 700, .3); },
+    boo: t => { for (const [f, d] of [[150, 0], [163, .06], [139, .12], [181, .1]]) tone(f, t + d, 1.2, 'sawtooth', .055, out, f * .8); hiss(t, 1.1, 320, .3); }, cricket: t => { for (const g of [0, .55, 1.1]) for (let i = 0; i < 4; i++) tone(4300, t + g + i * .045, .03, 'sine', .07); },
     zap: t => { tone(1500, t, .2, 'sawtooth', .1, out, 160); hiss(t, .16, 3800, .35); }, shield: t => { tone(620, t, .4, 'sine', .22, out, 310); tone(934, t, .3, 'sine', .1, out, 470); hiss(t, .12, 2400, .25); },
     blip: t => tone(hz(76), t, .07, 'triangle', .14), swing: t => hiss(t, .16, 1800, .5), hit: t => { tone(240, t, .14, 'square', .16, out, 90); hiss(t, .1, 900, .6); }, hurt: t => { tone(200, t, .35, 'sawtooth', .22, out, 60); },
     roll: t => hiss(t, .22, 700, .4), spin: t => { hiss(t, .45, 1300, .7); tone(300, t, .4, 'triangle', .2, out, 900); }, pop: run([72, 79], .05, 'triangle', .2, .2), howl: t => { tone(290, t, .9, 'sine', .22, out, 560); tone(560, t + .85, 1.1, 'sine', .22, out, 330); },

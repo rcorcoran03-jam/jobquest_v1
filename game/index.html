@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Serif+Display:ital@0;1&family=Nunito+Sans:wght@500;700;800&display=swap">
 <!-- Browsers keep game files for hours, so the address has to change when a file does. After any change in game/, raise every ?v= here:
      sed -i 's/?v=[0-9.]*"/?v=NEW"/' game/index.html -->
-<link rel="stylesheet" href="game.css?v=1.32.0">
+<link rel="stylesheet" href="game.css?v=1.33.0">
 </head>
 <body data-mode="title">
 <canvas id="view" aria-label="Game view"></canvas>
@@ -41,6 +41,8 @@
   <div id="skips"><button id="jump" hidden></button><button id="skip" hidden>Skip scene</button><button id="flip" hidden>Flip up/down</button></div>
   <button id="roll" class="touchonly">Roll</button><button id="atk" class="touchonly">Strike</button>
 </div>
+<div id="ask" hidden><p id="al"></p><p id="aq"></p><p id="ar"></p><p id="as"></p></div>
+<div id="bases" hidden aria-hidden="true"><span><i></i><i></i><i></i></span><b id="runs"></b></div>
 <div id="stick"><i></i></div>
 <div id="banner"><span id="ba"></span><strong id="bb"></strong></div>
 <div id="fade"></div>
@@ -53,29 +55,30 @@
 <p id="fail" hidden>This game needs 3D graphics (WebGL), which this browser has turned off. Try another browser or device.</p>
 
 <script src="three.min.js"></script>
-<script src="core.js?v=1.32.0"></script>
-<script src="look.js?v=1.32.0"></script>
-<script src="models.js?v=1.32.0"></script>
-<script src="dune.js?v=1.32.0"></script>
-<script src="heroes.js?v=1.32.0"></script>
-<script src="fleet.js?v=1.32.0"></script>
-<script src="trail.js?v=1.32.0"></script>
-<script src="play.js?v=1.32.0"></script>
-<script src="logos.js?v=1.32.0"></script>
-<script src="brand.js?v=1.32.0"></script>
-<script src="city.js?v=1.32.0"></script>
-<script src="arena.js?v=1.32.0"></script>
-<script src="dash.js?v=1.32.0"></script>
-<script src="story1.js?v=1.32.0"></script>
-<script src="swarm.js?v=1.32.0"></script>
-<script src="flight.js?v=1.32.0"></script>
-<script src="race.js?v=1.32.0"></script>
-<script src="mine.js?v=1.32.0"></script>
-<script src="kernel.js?v=1.32.0"></script>
-<script src="lab.js?v=1.32.0"></script>
-<script src="real.js?v=1.32.0"></script>
-<script src="worm.js?v=1.32.0"></script>
-<script src="story2.js?v=1.32.0"></script>
+<script src="core.js?v=1.33.0"></script>
+<script src="look.js?v=1.33.0"></script>
+<script src="models.js?v=1.33.0"></script>
+<script src="dune.js?v=1.33.0"></script>
+<script src="heroes.js?v=1.33.0"></script>
+<script src="fleet.js?v=1.33.0"></script>
+<script src="trail.js?v=1.33.0"></script>
+<script src="play.js?v=1.33.0"></script>
+<script src="logos.js?v=1.33.0"></script>
+<script src="brand.js?v=1.33.0"></script>
+<script src="city.js?v=1.33.0"></script>
+<script src="slam.js?v=1.33.0"></script>
+<script src="arena.js?v=1.33.0"></script>
+<script src="dash.js?v=1.33.0"></script>
+<script src="story1.js?v=1.33.0"></script>
+<script src="swarm.js?v=1.33.0"></script>
+<script src="flight.js?v=1.33.0"></script>
+<script src="race.js?v=1.33.0"></script>
+<script src="mine.js?v=1.33.0"></script>
+<script src="kernel.js?v=1.33.0"></script>
+<script src="lab.js?v=1.33.0"></script>
+<script src="real.js?v=1.33.0"></script>
+<script src="worm.js?v=1.33.0"></script>
+<script src="story2.js?v=1.33.0"></script>
 <script>BRAND.dress(); boot();</script>
 </body>
 </html>
