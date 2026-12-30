@@ -71,7 +71,7 @@ function bounce(o) {
 
 /* ---------- the last pass over the picture ---------- */
 const FILM = (() => {
-  let on = false, full, a, b, c, d, quad, qcam, scene, mats, W = 0, H = 0;
+  let on = false, can = false, full, a, b, c, d, quad, qcam, scene, mats, W = 0, H = 0;
   const vs = 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }';
   const mat = (uniforms, fs) => new T.ShaderMaterial({ uniforms, vertexShader: vs, fragmentShader: 'varying vec2 v;\n' + fs, depthTest: false, depthWrite: false, toneMapped: false });
   const blur = 'uniform sampler2D t; uniform vec2 d; void main() { vec3 c = texture2D(t, v).rgb * .227; c += (texture2D(t, v + d * 1.385).rgb + texture2D(t, v - d * 1.385).rgb) * .316; c += (texture2D(t, v + d * 3.231).rgb + texture2D(t, v - d * 3.231).rgb) * .0703; gl_FragColor = vec4(c, 1.); }';
@@ -93,7 +93,8 @@ const FILM = (() => {
   const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(scene, qcam); };
   function smear(from, x, y) { const u = mats.blur.uniforms; u.t.value = from.texture; u.d.value.set(1 / x.width, 0); pass(mats.blur, x); u.t.value = x.texture; u.d.value.set(0, 1 / x.height); pass(mats.blur, y); }
   return {
-    init, size, get on() { return on; }, off() { on = false; for (const t of [full, a, b, c, d]) if (t) t.dispose(); },
+    init() { init(); can = on; }, size, get on() { return on; }, off() { on = false; for (const t of [full, a, b, c, d]) if (t) t.dispose(); full = a = b = c = d = null; W = H = 0; },
+    want(yes) { if (!yes) { if (on) this.off(); } else if (can) on = true; },
     draw(s, cam1) {
       if (!on) { renderer.setRenderTarget(null); renderer.render(s, cam1); return; } size(); renderer.setRenderTarget(full); renderer.render(s, cam1); const n = renderer.info.render.calls, tr = renderer.info.render.triangles; this.calls = n; this.tris = tr;
       const M = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; mats.pick.uniforms.t.value = full.texture; mats.pick.uniforms.p.value.set(1 / W, 1 / H); pass(mats.pick, a); smear(a, b, a); smear(a, d, c); const u = mats.last.uniforms; u.t.value = full.texture; u.b1.value = a.texture; u.b2.value = c.texture; u.r.value = W / H; u.e.value = renderer.toneMappingExposure; pass(mats.last, null); renderer.shadowMap.autoUpdate = M;
