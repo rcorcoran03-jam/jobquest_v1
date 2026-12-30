@@ -129,3 +129,19 @@ h1 img{display:block;width:min(100%,30vh,330px);height:auto;margin:0 auto;filter
 @media(max-aspect-ratio:1/1){#ask{left:50%;top:calc(max(14px,var(--st)) + 122px);width:calc(100vw - 28px)}#aq{font-size:22px}.slam #banner{top:40%}#bases{top:calc(max(14px,var(--st)) + 60px)}.slam.touch #meter{bottom:calc(150px + var(--sb));width:min(300px,64vw)}}
 @media(max-height:480px){#ask{padding:8px 16px 10px}#al{font-size:13.5px}#aq{font-size:19px}#ar{font-size:20px}#as{font-size:12.5px;margin-top:3px!important}.slam #roll{width:92px;height:92px;bottom:18px}.slam #banner{top:44%}}
 .slam #goal{position:fixed;left:50%;translate:-50% 0;bottom:calc(76px + var(--sb));margin:0;font-size:17px;text-align:center;width:max-content;max-width:min(420px,calc(100vw - 280px))}.slam #goal.new{animation:none}.slam #meter{bottom:18px}@media(max-aspect-ratio:1/1){.slam #goal{bottom:calc(214px + var(--sb));max-width:calc(100vw - 40px)}.slam #ask{top:calc(max(14px,var(--st)) + 126px)}}
+
+/* phones: one short line and one small button. While somebody talks or a scene plays, only the words and Skip. Everything else is on the pause card */
+#aim{color:var(--soft);font-size:16px}#aim:empty{display:none}
+.touch #top,.touch.skips #top{max-width:calc(100vw - 100px - var(--sl) - var(--sr))}.touch #grit span{display:none}.touch #grit{width:min(170px,40vw)}.touch #grit div{margin-top:0}.touch #grit i{height:13px}
+.touch #goal{font-size:16px;margin-top:7px;text-wrap:balance}.touch:has(#map:not([hidden])) #top{max-width:calc(100vw - 156px)}.touch:not(.slam) #count{display:none}.touch #count{font-size:15px}.touch #quote{margin-top:7px}
+.touch #pause{width:44px;min-height:44px;padding:0;font-size:0;border-radius:50%}.touch #pause::before{content:'';display:block;width:14px;height:16px;margin:auto;border:solid currentColor;border-width:0 5px}
+.touch :is(#jump,#flip,#prompt){display:none!important}.touch #skips{top:max(14px,var(--st))}.touch #map,.touch.skips #map{top:calc(max(14px,var(--st)) + 54px);right:max(14px,var(--sr))}
+.touch:is(.talking,.scene) :is(#top,#pause,#map,#meter,#boss,#quote){visibility:hidden}.touch.talking :is(#floats,#banner){visibility:hidden}
+@media(max-height:480px){.touch:not(.slam) #meter{bottom:calc(16px + var(--sb));width:min(240px,calc(100vw - 440px))}.touch #boss{font-size:19px;width:min(320px,calc(100vw - 440px))}.touch #banner{top:27%}}
+@media(max-height:480px){.touch:not(.slam) #banner{top:23%}.touch #banner strong{font-size:34px;margin-top:6px}.touch #banner span{font-size:13px;padding:5px 10px}}
+.touch #pause::before{width:13px;height:15px;border-width:0 4px}
+@media(max-aspect-ratio:1/1){.touch:not(.slam) #banner{top:max(27%,200px)}}
+/* sideways, the boss bar and the bases hold the top, so the big words sit under them and stay small */
+@media(max-height:480px){.touch:has(#boss:not([hidden])):not(.slam) #banner{top:31%}.touch:has(#map:not([hidden])) #banner{padding:0 170px}.touch.slam #banner{padding:0 118px}.touch:has(#map:not([hidden])) #banner strong{font-size:29px}}
+/* Ryan, Dec 30 2026: steering a little more see-through, so the road shows under your thumb */
+.touch[data-mode=play] #stick{opacity:.4}.touch[data-mode=play] #stick.on{opacity:.68}.touch #roll:not(.empty),.touch #atk{opacity:.86}

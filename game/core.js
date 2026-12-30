@@ -87,21 +87,45 @@ const talk = {
   open: false, ok: null, at: 0,
   show(who, text, opts) {
     this.open = true; this.at = performance.now(); G.lock++; for (const k of ['a', 'c']) keys[k] = 0;
-    $('who').textContent = who || ''; $('who').hidden = !who; $('line').textContent = text; const c = $('choices'); c.replaceChildren();
+    $('who').textContent = who || ''; $('who').hidden = !who; $('line').textContent = who && text.startsWith(who + '. ') ? text.slice(who.length + 2) : text; if (document.body.classList.contains('touch')) { $('banner').className = ''; bannerAt = -9; } const c = $('choices'); c.replaceChildren();
     (opts || []).forEach((o, i) => { const b = document.createElement('button'); b.textContent = o; b.onclick = () => this.close(i); c.append(b); });
     this.choice = !!opts; $('talk').classList.toggle('choice', !!opts); $('talk').hidden = false; document.body.classList.add('talking'); if (opts && !document.body.classList.contains('touch')) c.firstChild.focus({ preventScroll: true });
     SOUND.play('blip'); return new Promise(ok => this.ok = ok);
   },
   next() { if (this.open && !this.choice && performance.now() - this.at > 180) this.close(0); },
   close(i) { const ok = this.ok; this.hide(); if (ok) ok(i); },
-  hide() { if (!this.open) return; this.open = false; this.ok = null; G.lock = Math.max(0, G.lock - 1); $('talk').hidden = true; document.body.classList.remove('talking'); input.atk = false; }
+  hide() { if (!this.open) return; this.open = false; this.ok = null; G.lock = Math.max(0, G.lock - 1); $('talk').hidden = true; document.body.classList.remove('talking'); input.atk = false; for (const f of G.foes) f.t = Math.max(f.t || 0, .7); }
 };
 async function say(who, ...lines) { const r = G.run; for (const l of lines) { await talk.show(who, l); if (r !== G.run) await new Promise(() => {}); } }
 async function ask(who, text, opts) { const r = G.run, i = await talk.show(who, text, opts); if (r !== G.run) await new Promise(() => {}); return i; }
-function goal(t) { const g = $('goal'); if (g.textContent === t) return; g.textContent = t; g.classList.remove('new'); void g.offsetWidth; g.classList.add('new'); }
+/* What to do now, and how far along you are. A big screen shows both in full. A phone gets one short line: BRIEF has the short words, and
+   '!' in front means the count can wait. A long pair takes turns: the goal for five seconds, then the count. The pause card has it in full. */
+const BRIEF = [
+  [/^Find the chips/, ''], [/^Trade notes at the fire: (\d).*/, '!Trade notes: $1 to go'], [/^Go to the Kernel Lab door.*/, '!Open the Kernel Lab door'], [/^Last .* inside Kernel Lab.*/, 'Inside the Lab'], [/^(Head back outside|Fuel the starship)\.$/, '!$1'],
+  [/^Tap Strike to swing.*/, 'Tap Strike, three in a row'], [/^Tap Roll to dive.*/, 'Tap Roll through a bite'], [/^Stay out of the red circles.*/, 'Stay out of the red circles'], [/^They said they would.*/, 'Watch for the eyes'], [/^Let them swing first.*/, 'Shield down? Strike'], [/^Stand by a wall.*/, 'Stand by a wall, then step aside'], [/^First impressions.*/, 'Roll the bite, then strike'], [/^He is worn out.*/, 'Strike now!'], [/^Keep moving\. Stay.*/, 'Keep out of the red circles'], [/^Step out of the red lane.*/, 'Step out of the red lane'], [/^Hold the button in the air.*/, 'Hold to sail through hoops'], [/^Now! Run in.*/, 'Run in and strike!'],
+  [/^Hold right to run.*/, 'Hold right to run, tap Jump'], [/^Hold Curl downhill.*/, 'Hold Curl to go faster'], [/^Nearly there.*/, 'Keep rolling'],
+  [/^Rockets! Fly.*/, 'Rocket! Leave the red ring'], [/^Rockets! Slide.*/, 'Rocket! Slide clear, or dive'], [/^(Pull down|Push up) to climb.*/, '$1 to climb'], [/^Fly through the beacons.*/, 'Fly through the beacons'], [/^Tap or hold Thrust.*/, 'Hold Thrust, land on the pad'],
+  [/^Dodge the stamps.*/, 'Take the green gaps'], [/^Down, for now.*/, 'Big jump at the bottom'], [/^Grab a skill.*/, 'Grab a skill, drive through'], [/^The ground is shaking.*/, 'Steer round the circle'], [/^Mind the rolling rocks.*/, 'Mind the rolling rocks'],
+  [/^Run to the scanner.*/, 'Strike the scanner'], [/^(\w+) matched.*/, 'It moved. Find it'], [/^Last one\. Strike.*/, 'Knock the armor off'], [/^Hold Load, then.*/, 'Hold Load, tap Swing'], [/^Holding for more.*/, 'Do not over-prepare it'],
+  [/^Collect your skills: (.*)$/, 'Skills $1'], [/^Find the rings: (.*)$/, 'Rings $1'], [/^The north gate is open.*/, 'Go through the north gate'], [/^Roll through the shockwave.*/, 'Roll, then strike its blade'],
+  [/^Cross to the camp.*/, 'Cross to the camp, stop often'], [/^Press and hold Endure.*/, 'Hold Endure'], [/^Plant the thumper.*/, 'Plant the thumper up north'],
+  [/^Slide to fly.*/, 'Slide to fly, tap Fins'], [/^Shoot them down.*/, 'Shoot them down'], [/^Catch what they drop.*/, 'Catch what they drop'], [/^Here comes the rest.*/, 'Here come the rest'],
+  [/^Swallow the hordes.*/, 'Swallow the hordes'], [/^Hold Dive.*/, 'Hold Dive to go under'], [/^Dive, then let go.*/, 'Let go when the ring is green'], [/^Keep the chain going.*/, 'Keep the chain going'], [/^Missiles hit hardest.*/, 'Leave the red circle']];
+const LINE = {
+  full: '', short: '', count: '', hint: '', at: 0, fresh: false,
+  step() {
+    const b = document.body.classList, g = $('goal'), n = $('count'); let t = this.full, c = this.count;
+    if (b.contains('touch')) { t = this.short; if (t[0] === '!') { t = t.slice(1); if (!b.contains('slam')) c = ''; } if (!b.contains('slam')) { const both = t && c; t = both && (t + c).length > 32 ? (G.t - this.at < 5 ? t : c) : both ? `${c} \u00b7 ${t}` : t || c; c = ''; } }
+    if (this.hint) { t = this.hint; if (b.contains('touch')) c = ''; }
+    if (n.textContent !== c) n.textContent = c; if (g.textContent !== t) g.textContent = t; if (this.fresh) { this.fresh = false; g.classList.remove('new'); void g.offsetWidth; g.classList.add('new'); }
+  },
+  set(t) { if (t === this.full) return; this.full = t; this.short = t.replace(/\.$/, ''); for (const [k, v] of BRIEF) if (k.test(t)) { this.short = t.replace(k, v).replace(/^ .*/, ''); if (!v) this.short = ''; break; } this.at = G.t; this.fresh = true; this.step(); }
+};
+function goal(t) { LINE.set(t || ''); }
 /* the finishing place, alone on the white for a second */
 async function finish(p, note) { const e = $('place'); $('pn').textContent = p; $('po').textContent = ['st', 'nd', 'rd'][p - 1] || 'th'; $('pt').textContent = note; e.className = 'on'; await wait(1.2); e.className = ''; await wait(.25); }
-function banner(a, b) { quote.hush(); $('ba').textContent = a; $('bb').textContent = b || ''; const e = $('banner'); e.className = ''; void e.offsetWidth; e.className = 'on'; }
+let bannerAt = -9;
+function banner(a, b) { quote.hush(); bannerAt = G.t; $('ba').textContent = a; $('bb').textContent = b || ''; const e = $('banner'); e.className = ''; void e.offsetWidth; e.className = 'on'; }
 function fade(on, white) { const f = $('fade'); f.className = (on ? 'on' : '') + (white ? ' white' : ''); return wait(.55); }
 
 /* short words that float up from a place in the world */
@@ -110,7 +134,7 @@ function float(text, x, y, z, cls = '', who = '', must = false) { if (cls === 'b
 /* things the world says out loud: one small box at the side, one at a time, with long gaps so it never covers the action */
 const quote = {
   GAP: 22, t: 0, rest: 5, said: [],
-  say(text, who, must) { if (!must && (this.rest > 0 || this.said.includes(text))) return; this.said = [...this.said, text].slice(-6); this.t = 4; this.rest = this.GAP; $('qw').textContent = who; $('qt').textContent = text; $('quote').className = 'on'; },
+  say(text, who, must) { if (talk.open || G.t - bannerAt < 3.4) return; if (!must && (this.rest > 0 || this.said.includes(text))) return; this.said = [...this.said, text].slice(-6); this.t = 4; this.rest = this.GAP; $('qw').textContent = who; $('qt').textContent = text; $('quote').className = 'on'; },
   step(dt) { this.rest -= dt; if (this.t > 0 && (this.t -= dt) <= 0) $('quote').className = ''; },
   hush() { this.t = 0; this.rest = Math.max(this.rest, 5); $('quote').className = ''; },
   clear() { this.t = 0; this.rest = 5; $('quote').className = ''; }
@@ -118,11 +142,12 @@ const quote = {
 const PV = new T.Vector3();
 function stepFloats(dt, cam) {
   quote.step(dt);
+  const small = document.body.classList.contains('touch'), quiet = small && (talk.open || G.t - bannerAt < 3.2), walls = small && floats.length ? ['top', 'pause', 'map', 'meter', 'boss', 'atk', 'roll'].map(k => $(k).getBoundingClientRect()).filter(r => r.width) : []; // on a phone no word may land on another
   const taken = []; // newest first: an older word that would land on one already placed moves up out of its way
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i]; f.t += dt; if (f.t > f.life) { f.e.remove(); floats.splice(i, 1); continue; } PV.set(f.x, f.y + f.t * .7, f.z).project(cam); const off = PV.z > 1; f.w ||= f.e.offsetWidth; f.h ||= f.e.offsetHeight; const half = f.w / 2 + 8, x = clamp((PV.x + 1) / 2 * innerWidth, half, innerWidth - half); let y = (1 - PV.y) / 2 * innerHeight;
     if (!off) { for (let n = 0; n < 6; n++) { const q = taken.find(o => Math.abs(o.x - x) < (o.w + f.w) / 2 + 6 && Math.abs(o.y - y) < (o.h + f.h) / 2); if (!q) break; y = q.y - (q.h + f.h) / 2 - 1; } taken.push({ x, y, w: f.w, h: f.h }); }
-    f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = off ? 0 : Math.min(1, (f.life - f.t) * 3);
+    f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = off || quiet || walls.some(r => x + f.w / 2 > r.left - 4 && x - f.w / 2 < r.right + 4 && y - f.h / 2 < r.bottom + 4 && y + f.h / 2 > r.top) ? 0 : Math.min(1, (f.life - f.t) * 3);
   }
 }
 

@@ -62,7 +62,7 @@ CH[1] = (() => {
     look(0, 4, -3, 0, 2, -16, { k: 2.5 }); SOUND.play('door'); shake = .5; slab.open = true; await tween(1.8, q => { slab.position.x = q * 6; slab.rotation.z = -q * 2; }); await wait(.3); unlook(); G.lock--; goal('Enter the tunnel.'); await until(() => hero.z < -14.6); G.lock++; await Promise.race([walkTo(0, -19), wait(1)]); nextChapter();
   }
   async function script() {
-    SOUND.music('cave'); G.lock++; hero.hp = FULL; hudHearts(); look(7, 5.5, 12, 0, 1.5, -3, { cut: true }); hero.z = 14.5; banner('Chapter two', 'The cave of self-discovery'); walkTo(0, 8.5, 2.6); await wait(3); await say('', 'Quiet. Warm. Somebody left a fire going.', 'Six job skills are laid out on the stones. The job description asked for all of them. You check, and you already have them.'); unlook(); G.lock--; goal('Collect your skills: 0 of 6');
+    SOUND.music('cave'); G.lock++; hero.hp = FULL; hudHearts(); look(7, 5.5, 12, 0, 1.5, -3, { cut: true }); hero.z = 14.5; banner('Chapter two', 'The cave of self-discovery'); walkTo(0, 8.5, 2.6); await wait(3); await say('', 'Quiet. Warm. Somebody left a fire going.', 'Six job skills are laid out on the stones. The job description asked for all of them. You check, and you already have them.'); unlook(); G.lock--; goal('Collect your skills: 0 of 6'); G.next = () => { const k = Object.keys(items); if (!k.length) return slab.open ? { x: 0, z: -16, via: hero.z > -11 ? { x: hero.x < 0 ? -4 : 4, z: -11.2 } : null, say: 'Enter the tunnel behind the pool' } : { x: 0, z: -5.4, say: 'Look into the pool' }; const b = k.map(q => ({ k: q, x: items[q].position.x, z: items[q].position.z })).reduce((a, q) => dist(q, hero) < dist(a, hero) ? q : a); return { ...b, say: `Next: ${skill(b.k).name}` }; };
   }
   return { name: 'The cave of self-discovery', title: 'The cave', build, tick, script };
 })();
@@ -124,8 +124,15 @@ CH[2] = (() => {
     if (phase === 1) { maze(dt); } else { spot.g.visible = arrow.visible = false; }
     if (boss) stepBossBits(dt);
   }
+  /* the way through the corridors to the nearest ring or the gate: a flood fill back from the goal, then the next open corner */
+  function route() {
+    const goalAt = rings.length ? null : { i: C, j: 0 }, from = [clamp(ti(hero.x), 0, N - 1), clamp(ti(hero.z), 0, N - 1)], D = Array.from({ length: N }, () => Array(N).fill(-1)), q = [from]; D[from[1]][from[0]] = 0; let hit = null;
+    while (q.length) { const [i, j] = q.shift(); if (goalAt ? i === goalAt.i && j === goalAt.j : rings.some(r => r.i === i && r.j === j)) { hit = [i, j]; break; } for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if ((!isWall(i + a, j + b) || goalAt && i + a === C && j + b === 0) && D[j + b][i + a] < 0) { D[j + b][i + a] = D[j][i] + 1; q.push([i + a, j + b]); } }
+    if (!hit) return null; const path = [hit]; while (D[path[0][1]][path[0][0]] > 0) { const [i, j] = path[0]; path.unshift([[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i + a, j + b]).find(([a, b]) => D[b] && D[b][a] === D[j][i] - 1)); }
+    let k = 1; while (k + 1 < path.length && (path[k + 1][0] === path[0][0] || path[k + 1][1] === path[0][1])) k++; const v = path[Math.min(k, path.length - 1)], end = path.length < 2; return { x: wx(hit[0]), z: goalAt ? -42 : wx(hit[1]), far: Math.max(3, path.length * 4), via: end ? null : { x: wx(v[0]), z: wx(v[1]) }, say: rings.length ? 'Follow the arrow to a ring' : 'Follow the arrow to the north gate' };
+  }
   function maze(dt) {
-    const tx = rings.length ? rings.reduce((a, r) => dist(r, hero) < dist(a, hero) ? r : a) : { x: 0, z: -40 }; arrow.visible = !G.lock; arrow.position.set(hero.x, .15, hero.z); arrow.rotation.y = Math.atan2(tx.x - hero.x, tx.z - hero.z) + Math.PI;
+    const tx = rings.length ? rings.reduce((a, r) => dist(r, hero) < dist(a, hero) ? r : a) : { x: 0, z: -40 }; arrow.visible = !G.lock && !HINT.on; arrow.position.set(hero.x, .15, hero.z); arrow.rotation.y = Math.atan2(tx.x - hero.x, tx.z - hero.z) + Math.PI;
     if (Math.hypot(hero.x - trailN.x, hero.z - trailN.z) > 1.3 && hero.z < 38) { BM.makeTranslation(hero.x, .07, hero.z); trailM.setMatrixAt(trailN.n % 400, BM); trailN.n++; trailM.count = Math.min(400, trailN.n); trailM.instanceMatrix.needsUpdate = true; trailN.x = hero.x; trailN.z = hero.z; }
     for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) seen.add((ti(hero.x) + a) + ',' + (ti(hero.z) + b)); if ((mapT -= dt) < 0) { mapT = .15; drawMap(); }
     // the Eye's gaze drifts after you
@@ -162,10 +169,11 @@ CH[2] = (() => {
     await say('The Bar-Raiser', 'I have closed ten thousand candidates on this bridge. I am the fourth round. I am the fifth. I am the panel.', 'YOU SHALL NOT PASS... to the next stage of the process.'); V.pitch = .7; V.dist = 17; V.ahead = 4; unlook(true); G.lock--; SOUND.music('boss'); bossBar('The Bar-Raiser', f); goal('Roll through the shockwave. Strike while its blade is stuck.');
   }
   async function script(st) {
-    if (st === 0) {
+    G.next = null; if (st === 0) {
       SOUND.music('maze'); G.lock++; hero.z = 49.5; look(3.2, 2.4, 51, 0, 2.6, 38, { cut: true }); banner('Chapter three', 'The Mines of More Applications'); walkTo(0, 43.6, 2.6); await wait(2.8); await say('The Door', 'Speak, friend, and enter. Then enter it again in the fields below.');
       act(0, 39.5, 5.5, 'Speak', async a => { G.lock++; let ok = false; while (!ok) { const i = await ask('The Door', 'What opens a door that a thousand strangers have knocked on?', ['A better font', 'A friend on the inside', 'Knocking again, harder']); ok = i === 1; if (!ok) await say('The Door', i ? 'Your knock has been received. Do not knock again for six to eight weeks.' : 'It was a nice font. The door did not read it.'); } unact(a); await say('The Door', 'A friend. Yes. It was always a friend.'); SOUND.play('door'); shake = .4; gateA.open = true; await tween(1.5, q => gateA.position.y = -5.2 * q); look(0, 19, 6, 0, 14, -96, { k: 1.6 }); SOUND.play('worm'); await wait(2.2); await say('', 'Over the labyrinth hangs the Applicant Tracking Eye. It reads everyone. It understands no one.', 'Keep out of its light.'); unlook(); V.pitch = 1.02; G.lock--; phase = 1; checkpoint(1); goals(); }, { h: 4, force: 1 }); unlook(); G.lock--; goal('Answer the door.');
     }
+    G.next = () => phase === 1 ? route() : phase === 0 || !phase ? { x: 0, z: 39.5, say: 'Speak to the door' } : null;
     if (st === 1) { SOUND.music('maze'); banner('Chapter three', 'The Mines of More Applications'); goals(); if (!rings.length) { gateB.open = true; gateB.position.y = -4; } }
     if (st < 2) { await until(() => hero.z < -42 && !G.lock); }
     await bossFight();

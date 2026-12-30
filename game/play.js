@@ -142,6 +142,7 @@ function placeFoe(f, dt) {
 }
 const alive = () => G.foes.filter(f => !f.dead).length;
 function stepShots(dt) {
+  if (talk.open) return; // everything in the air waits for the end of the sentence
   for (const s of G.shots) { s.life -= dt; s.x += s.vx * dt; s.z += s.vz * dt; s.y += (s.vy || 0) * dt; s.m.position.set(s.x, s.y, s.z); if (Math.hypot(s.x - hero.x, s.z - hero.z) < .65 && Math.abs(s.y - hero.y - 1) < 1.3 && s.life > 0) { if (hurt(s.dmg, s)) s.life = 0; } if (G.wall && G.wall(s.x, s.z)) s.life = 0; }
   G.shots = G.shots.filter(s => s.life > 0 || (G.scene.remove(s.m), false));
   for (const m of G.marks) { m.t += dt; const q = Math.min(1, m.t / m.T); m.b.scale.set(q, 1, q); if (m.t >= m.T) { m.fn(m); G.scene.remove(m.g); m.off = true; } } G.marks = G.marks.filter(m => !m.off);
@@ -173,23 +174,43 @@ function hudHearts() {
 function bossBar(name, f) { $('boss').hidden = !name; if (name) { $('bn').textContent = name; G.boss = f; } else G.boss = null; }
 let lastLabel = '';
 function hud() {
+  LINE.step();
   if (G.boss) $('bf').style.width = clamp(G.boss.hp / G.boss.max, 0, 1) * 100 + '%'; const a = !G.lock && !hero.dead && G.mode === 'play' ? nearAct() : null, f = a && !a.force && nearestFoe(4.5), l = a && !f ? a.label : '';
   if (l !== lastLabel) { lastLabel = l; $('atk').textContent = l || 'Strike'; $('atk').classList.toggle('act', !!l); $('prompt').hidden = !l; $('pl').textContent = l; }
   if (l) { PV.set(a.x, G.H(a.x, a.z) + (a.h || 2.4), a.z).project(cam); $('prompt').style.transform = `translate(${clamp((PV.x + 1) / 2 * innerWidth, 70, innerWidth - 70)}px,${clamp((1 - PV.y) / 2 * innerHeight, 90, innerHeight - 60)}px) translate(-50%,-100%)`; }
 }
 function meter(label, q, cls = '') { const m = $('meter'); if (label == null) { m.hidden = true; return; } m.hidden = false; m.className = cls; $('ml').textContent = label; $('mf').style.width = clamp(q, 0, 1) * 100 + '%'; }
-function count(t) { $('count').textContent = t || ''; }
+/* seven seconds with nothing new: one small gold arrow by the hero's feet, and the goal line says the next step.
+   G.next is set by the chapters you explore: { x, z, say, via } or a function that gives one (via: walk this way first, round a wall).
+   Any progress puts it away. Getting nearer the goal keeps it from showing. Never in talk, near an enemy, in a race, a flight or a fight. */
+const HINT = {
+  t: 0, on: false, since: 0, key: '', best: 1e9, m: null, a: 0,
+  off() { this.t = 0; this.on = false; this.best = 1e9; LINE.hint = ''; },
+  mesh() { const q = new T.Shape(); q.moveTo(0, .5); q.lineTo(.36, -.22); q.lineTo(0, -.04); q.lineTo(-.36, -.22); q.closePath(); const g = new T.ShapeGeometry(q).rotateX(-Math.PI / 2), M = (c, k, y) => { const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthTest: false, depthWrite: false, side: T.DoubleSide, fog: false, toneMapped: false })); m.scale.setScalar(k); m.position.y = y; m.renderOrder = 4 + y * 100; return m; }, o = new T.Group(); o.add(M('#3a2408', 1.32, 0), M('#ffc23d', 1, .01)); return o; },
+  step(dt) {
+    if (G.mode !== 'play' || G.lock || hero.dead || talk.open || G.rail) { this.show(0, dt); return; }
+    const n = typeof G.next === 'function' ? G.next() : G.next, key = G.run + LINE.full + LINE.count; if (!n) { this.off(); this.show(0, dt); return; }
+    const d = n.far ?? Math.hypot(n.x - hero.x, n.z - hero.z); if (key !== this.key) { this.key = key; this.off(); } if (nearestFoe(7)) { this.show(0, dt); return; }
+    if (!this.on) { if (d < this.best - 5) { this.best = d; this.t = 0; } else if (this.best > 1e8) this.best = d; if ((this.t += dt) >= 7) { this.on = true; this.since = G.t; } }
+    LINE.hint = this.on && G.t - this.since < 6 ? n.say : ''; const v = n.via || n, dx = v.x - hero.x, dz = v.z - hero.z; this.show(this.on && d > 2.6 ? 1 : 0, dt, Math.atan2(dx, dz));
+  },
+  show(q, dt, yaw) {
+    if (!this.m) { if (!q) return; this.m = this.mesh(); } const m = this.m; if (q && m.parent !== G.scene) { G.scene.add(m); this.a = 0; m.rotation.y = yaw + Math.PI; } this.a += (q - this.a) * ease(q ? 5 : 9, dt); m.visible = this.a > .02; m.children.forEach((c, i) => c.material.opacity = this.a * (i ? 1 : .55)); if (!q) { if (!m.visible) return; } else m.rotation.y += angDiff(yaw + Math.PI, m.rotation.y) * ease(8, dt);
+    const f = m.rotation.y + Math.PI, x = hero.x + Math.sin(f) * 1.75, z = hero.z + Math.cos(f) * 1.75; m.position.set(x, Math.max(G.H(x, z), hero.y - .5) + .22, z);
+  }
+};
+function count(t) { LINE.count = t || ''; LINE.step(); }
 
 /* ---------- running a chapter ---------- */
 const CH = [];
 function start(ch, st = 0) {
-  G.run++; document.body.classList.remove('wheel'); SLAM.off(); SCAN.off(); renderer.toneMappingExposure = 1.12; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); $('hud').classList.remove('low'); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty', 'pic'); $('map').className = ''; SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
-  S.ch = ch; S.stage = st; S.best = Math.max(S.best, ch); if (G.mode !== 'title') save(); const c = CH[ch]; c.build(st); hudHearts(); $('goal').textContent = ''; $('chap').textContent = c.name; c.tick && G.ticks.push(c.tick); stepCam(.001);
+  G.run++; document.body.classList.remove('wheel'); SLAM.off(); SCAN.off(); renderer.toneMappingExposure = 1.12; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, next: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); $('hud').classList.remove('low'); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty', 'pic'); $('map').className = ''; SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
+  HINT.off(); S.ch = ch; S.stage = st; S.best = Math.max(S.best, ch); if (G.mode !== 'title') save(); const c = CH[ch]; c.build(st); hudHearts(); goal(''); $('chap').textContent = c.name; c.tick && G.ticks.push(c.tick); stepCam(.001);
   if (G.mode !== 'title') { G.mode = 'play'; screens(); const f = $('fade'); f.className = 'cut'; void f.offsetWidth; f.className = ''; c.script(st); }
 }
 function checkpoint(st) { S.stage = st; save(); }
 async function nextChapter() { S.ch++; S.stage = 0; save(); await fade(true); start(S.ch, 0); }
-function screens() { document.body.dataset.mode = G.mode; if (G.mode === 'title') titleText(); if (G.mode === 'dead') $('again').focus({ preventScroll: true }); if (G.mode === 'paused') TRAIL.show(), $('resume').focus({ preventScroll: true }); }
+function screens() { document.body.dataset.mode = G.mode; if (G.mode === 'title') titleText(); if (G.mode === 'dead') $('again').focus({ preventScroll: true }); if (G.mode === 'paused') $('aim').textContent = [LINE.count, LINE.full].filter(Boolean).join('. '), $('jump2').hidden = $('jump').hidden, $('jump2').textContent = $('jump').textContent, TRAIL.show(), $('resume').focus({ preventScroll: true }); }
 function pause() { if (G.mode !== 'play') return; G.mode = 'paused'; SOUND.quiet(true); screens(); }
 function resume() { if (G.mode !== 'paused') return; G.mode = 'play'; SOUND.quiet(false); for (const k in keys) keys[k] = 0; screens(); document.activeElement && document.activeElement.blur(); }
 
@@ -198,7 +219,7 @@ function step(dt) {
   G.t += dt; if (G.mode === 'play') S.time += dt; stepWaits();
   if (G.rail) G.rail(dt); else { stepHero(dt); stepFoes(dt); stepShots(dt); }
   const run = G.run; for (const f of [...G.ticks]) { const gone = f(dt); if (G.run !== run) break; if (gone) G.ticks = G.ticks.filter(q => q !== f); }
-  input.atk = input.roll = false; stepBits(dt); stepCam(dt); stepFloats(dt, cam); hud(); skipButtons(dt);
+  input.atk = input.roll = false; stepBits(dt); stepCam(dt); stepFloats(dt, cam); HINT.step(dt); hud(); skipButtons(dt);
 }
 let sizeW = 0, sizeH = 0;
 function resize() { const w = $('view').clientWidth, h = $('view').clientHeight; if (!w || !h) return; sizeW = w; sizeH = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * quality); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
@@ -235,7 +256,7 @@ async function boot() {
   try { renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); } catch { $('fail').hidden = false; $('title').style.display = 'none'; return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.info.autoReset = true; FILM.init(); cam = new T.PerspectiveCamera(50, 1, .1, 900); addEventListener('resize', resize); resize(); bindTouch(); TRAIL.watch(); PICK.build();
   $('go').onclick = () => { if (S.done && !S.ch && !S.stage) return $('fresh').onclick(); SOUND.init(); G.mode = 'play'; start(S.ch, S.stage); }; $('fresh').onclick = () => { SOUND.init(); const b = S.best, h = S.hero; S = FRESH(); S.best = b; S.hero = h; G.mode = 'play'; start(0, 0); };
-  $('pause').onclick = pause; $('flip').onclick = () => { $('flip').blur(); STICK.flip(); }; $('flip2').onclick = () => STICK.flip(); STICK.label(); $('resume').onclick = resume; $('skip').onclick = () => { $('skip').blur(); skipScene(); }; $('jump').onclick = () => { const s = STORY[S.ch + '.' + S.stage]; $('jump').blur(); if (s && !skipping) start(s[1], s[2]); }; $('quit').onclick = toTitle; $('again').onclick = () => { G.mode = 'play'; start(S.ch, S.stage); }; $('dquit').onclick = toTitle; $('equit').onclick = toTitle; const mt = () => { $('mute').textContent = SOUND.muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', SOUND.muted); }; $('mute').onclick = () => { SOUND.toggle(); mt(); }; mt();
+  $('pause').onclick = pause; $('flip').onclick = () => { $('flip').blur(); STICK.flip(); }; $('flip2').onclick = () => STICK.flip(); STICK.label(); $('resume').onclick = resume; $('skip').onclick = () => { $('skip').blur(); skipScene(); }; $('jump').onclick = () => { const s = STORY[S.ch + '.' + S.stage]; $('jump').blur(); if (s && !skipping) start(s[1], s[2]); }; $('jump2').onclick = () => { resume(); $('jump').onclick(); }; $('quit').onclick = toTitle; $('again').onclick = () => { G.mode = 'play'; start(S.ch, S.stage); }; $('dquit').onclick = toTitle; $('equit').onclick = toTitle; const mt = () => { $('mute').textContent = SOUND.muted ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', SOUND.muted); }; $('mute').onclick = () => { SOUND.toggle(); mt(); }; mt();
   // signs and banners are painted once, so give the lettering a moment to arrive
   try { await Promise.race([Promise.all(['400 40px "DM Serif Display"', '800 40px "Nunito Sans"', '500 40px "Nunito Sans"'].map(f => document.fonts.load(f)).concat(LOGOS.img.decode(), KERNEL.ready(), OFFICE.ready())), new Promise(r => setTimeout(r, 1500))]); } catch { /* the fallback faces will do */ }
   const s = { ch: S.ch, stage: S.stage }; start(0, 9); S.ch = s.ch; S.stage = s.stage; screens(); requestAnimationFrame(loop);
