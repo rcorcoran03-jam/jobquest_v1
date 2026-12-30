@@ -47,10 +47,10 @@ function bindTouch() {
     if (e.pointerType === 'mouse') { input.atk = true; keys.a = 1; return; }
     if (stick.id == null && e.clientX < innerWidth * .62) { stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = stick.side = 0; pad.style.left = e.clientX + 'px'; pad.style.top = e.clientY + 'px'; pad.className = 'on'; }
   });
-  addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; let x = e.clientX - stick.ox, y = e.clientY - stick.oy; const l = Math.hypot(x, y), m = 52; stick.side = clamp(x / 52, -1, 1); /* for wheels: how far to the side, whatever the thumb does up and down */ if (l > m) { x *= m / l; y *= m / l; } stick.x = x / m; stick.y = -y / m; pad.firstElementChild.style.transform = `translate(${x}px,${y}px)`; });
-  const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = stick.side = 0; pad.className = ''; pad.firstElementChild.style.transform = ''; } if (e.pointerType === 'mouse') keys.a = 0; };
+  addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; let x = e.clientX - stick.ox, y = e.clientY - stick.oy; const l = Math.hypot(x, y), m = 52; stick.side = clamp(x / 52, -1, 1); /* for wheels: how far to the side, whatever the thumb does up and down */ if (l > m) { x *= m / l; y *= m / l; } stick.x = x / m; stick.y = -y / m; pad.firstElementChild.style.transform = document.body.classList.contains('wheel') ? `translateX(${stick.side * (pad.offsetWidth / 2 - 35)}px)` : `translate(${x}px,${y}px)`; });
+  const up = e => { if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = stick.side = 0; pad.className = ''; pad.style.left = pad.style.top = pad.firstElementChild.style.transform = ''; } if (e.pointerType === 'mouse') keys.a = 0; };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); on(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, off); };
+  const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('down'); on(); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { b.classList.remove('down'); off(); }); };
   hold('atk', () => { if (talk.open) return talk.next(); input.atk = true; keys.a = 1; }, () => keys.a = 0);
   hold('roll', () => { input.roll = true; keys.c = 1; }, () => keys.c = 0);
   $('talk').addEventListener('click', e => { if (!e.target.closest('button')) talk.next(); });
