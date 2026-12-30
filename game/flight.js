@@ -7,7 +7,7 @@ const FLIGHT = (() => {
   function fresh() {
     const m = ship(); m.rotation.y = Math.PI; m.scale.setScalar(.9); m.flames.forEach(q => q.visible = true); G.scene.add(m);
     f = { m, x: 0, y: 14, vx: 0, vy: 0, t: 0, cy: 12, v: 48, d: 0, mode: 'fly' };
-    makeHero(0, 0, Math.PI); hero.show = false; hero.m.root.visible = false; hero.hp = maxHearts(); hero.ghost = true; G.rail = steer; $('atk').hidden = true;
+    makeHero(0, 0, Math.PI); hero.show = false; hero.m.root.visible = false; hero.hp = FULL; hero.ghost = true; G.rail = steer; $('atk').hidden = true;
   }
   function steer(dt) {
     rider(dt); const T1 = tall(), on = !G.lock && !hero.dead && f.mode === 'fly' ? 1 : 0, m = f.m; if (f.mode === 'hover' || f.mode === 'down') hover(dt);
@@ -53,7 +53,7 @@ const FLIGHT = (() => {
     const live = !G.lock && !hero.dead, fl = G.H(f.x, 0) - f.up; if (f.alt < .02 && f.y < fl + 1.3) { f.y = fl + 1.4; f.vy = 7; if (live) hurt(1, null, 'Too low'); spray(f.x, fl + .3, 0, '#d3c0a6', 14, 6, { up: 6, size: 2.4, vz: 20 }); } if (f.alt < .02 && f.y < fl + 4) spray(f.x + rand(-2, 2), fl + .3, 2, ['#d3c0a6', '#c9a878'], 1, 3, { up: 4, size: 2, vz: 24 });
     for (const o of list) {
       const z = o.wz + f.d; if (o.off || z < -150) continue; if (o.kind === 'chip') o.m.rotation.y = G.t * 2; if (o.kind === 'gate') { o.m.rotation.z = G.t; } if (o.kind === 'worm' && z > -78) { o.off = 1; f.worm = { t: 0, wz: o.wz, s: o.x }; SOUND.play('worm'); float('Worm sign', 0, 9, -50, 'red'); } if (!live || Math.abs(z) > 2.2) { if (z > 25) { o.off = 1; ground.remove(o.m); } continue; }
-      if (o.kind === 'gate' && !o.got) { if (Math.hypot(o.x - f.x, o.y - f.y) < 4.4) { o.got = 1; o.m.visible = false; f.gates++; count(`Beacons ${f.gates} of ${f.total}`); SOUND.play('ring'); spray(o.x, o.y, -2, ['#5ff0ff', '#fff'], 24, 9, { g: 0, vz: 20 }); if (f.gates % 4 === 0) heal(1); } else o.got = 2; }
+      if (o.kind === 'gate' && !o.got) { if (Math.hypot(o.x - f.x, o.y - f.y) < 4.4) { o.got = 1; o.m.visible = false; f.gates++; count(`Beacons ${f.gates} of ${f.total}`); SOUND.play('ring'); spray(o.x, o.y, -2, ['#5ff0ff', '#fff'], 24, 9, { g: 0, vz: 20 }); if (f.gates % 4 === 0) regain('Clean flying'); } else o.got = 2; }
       else if (o.kind === 'chip' && Math.hypot(o.x - f.x, o.y - f.y) < 2.8) { o.off = 1; ground.remove(o.m); S.chips++; SOUND.play('chip'); }
       else if (o.kind === 'spire' && Math.abs(o.x - f.x) < o.r + 1.5) hurt(1, null, 'Pipeline blocked'); else if (o.kind === 'arch' && ((f.y > o.top - .6 && f.y < o.top + 4.2) || (Math.abs(f.x) > 11 && f.y < o.top))) hurt(1, null, 'Mind the ceiling');
     }
