@@ -124,5 +124,6 @@ const REAL = (() => {
   /* a shield you see at its edges, the way a soap bubble shows */
   const shell = col => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { col: { value: new T.Color(col) }, opacity: { value: 0 }, t: { value: 0 } }, vertexShader: 'varying vec3 n, e; varying vec3 p; void main() { p = position; vec4 v = modelViewMatrix * vec4(position, 1.); e = -v.xyz; n = normalMatrix * normal; gl_Position = projectionMatrix * v; }',
     fragmentShader: 'uniform vec3 col; uniform float opacity, t; varying vec3 n, e, p; void main() { float f = 1. - abs(dot(normalize(n), normalize(e))), w = .5 + .5 * sin(p.y * 26. - t * 22.); gl_FragColor = vec4(col * (1.2 + f), (pow(f, 2.6) * 1.3 + .05 + w * .07) * opacity);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
-  return { MAT, shell, soldier, rider, worm: worm1, crag, air, puff, drift, dust };
+  const STONE = surface('rock', { tile: .085, deep: 1.7, tone: .42, rim: .5 }, { roughness: .9 }), ROOF = surface('rock', { tile: .05, deep: 1.8, tone: .5, rim: .3 }, { roughness: .95, side: T.DoubleSide }), ICE = surface('sand', { tile: .13, deep: .4, tone: .1, shine: .7, rim: .3 }, { roughness: .5, side: T.DoubleSide }), GRIT = surface('rock', { tile: .3, deep: 1.5, tone: .4, rim: .4 }, { roughness: .9 });
+  return { MAT, STONE, ROOF, GRIT, ICE, shell, soldier, rider, worm: worm1, crag, air, puff, drift, dust };
 })();

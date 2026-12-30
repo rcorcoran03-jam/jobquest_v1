@@ -66,12 +66,12 @@ function bounce(o) {
   pmrem ||= new T.PMREMGenerator(renderer); const k0 = o.gain || 1, s = new T.Scene(), sky1 = new T.Color(o.sky), low = new T.Color(o.ground), fog = new T.Color(o.fog), g = new T.SphereGeometry(20, 24, 16), P = g.attributes.position, col = [], c = new T.Color();
   for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 20; c.copy(fog).lerp(y > 0 ? sky1 : low, Math.min(1, Math.abs(y) * 1.5)).multiplyScalar((y > 0 ? 1 : .55) * k0); col.push(c.r, c.g, c.b); } g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); s.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
   const d = V3(...(o.dir || [-8, 16, 6])).normalize(), lit = (v, w, h, col2, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(col2).multiplyScalar(k * k0), side: T.DoubleSide })); m.position.copy(v); m.lookAt(0, 0, 0); s.add(m); }; lit(d.clone().multiplyScalar(14), 7, 5, o.sun || '#ffffff', 7); lit(V3(-d.x, .35, -d.z).normalize().multiplyScalar(15), 11, 3, o.sky, 2.4); lit(V3(d.z, .15, -d.x).normalize().multiplyScalar(15), 3, 9, o.sky, 1.8);
-  if (envNow) envNow.dispose(); envNow = pmrem.fromScene(s, .035); s.traverse(q => { if (q.geometry) { q.geometry.dispose(); q.material.dispose(); } }); return envNow.texture;
+  const now = pmrem.fromScene(s, .035); if (!o.keep) { if (envNow) envNow.dispose(); envNow = now; } s.traverse(q => { if (q.geometry) { q.geometry.dispose(); q.material.dispose(); } }); return now.texture;
 }
 
 /* ---------- the last pass over the picture ---------- */
 const FILM = (() => {
-  let on = false, full, a, b, c, d, quad, qcam, scene, mats, W = 0, H = 0;
+  let on = false, can = false, full, a, b, c, d, quad, qcam, scene, mats, W = 0, H = 0;
   const vs = 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }';
   const mat = (uniforms, fs) => new T.ShaderMaterial({ uniforms, vertexShader: vs, fragmentShader: 'varying vec2 v;\n' + fs, depthTest: false, depthWrite: false, toneMapped: false });
   const blur = 'uniform sampler2D t; uniform vec2 d; void main() { vec3 c = texture2D(t, v).rgb * .227; c += (texture2D(t, v + d * 1.385).rgb + texture2D(t, v - d * 1.385).rgb) * .316; c += (texture2D(t, v + d * 3.231).rgb + texture2D(t, v - d * 3.231).rgb) * .0703; gl_FragColor = vec4(c, 1.); }';
@@ -93,7 +93,8 @@ const FILM = (() => {
   const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(scene, qcam); };
   function smear(from, x, y) { const u = mats.blur.uniforms; u.t.value = from.texture; u.d.value.set(1 / x.width, 0); pass(mats.blur, x); u.t.value = x.texture; u.d.value.set(0, 1 / x.height); pass(mats.blur, y); }
   return {
-    init, size, get on() { return on; }, off() { on = false; for (const t of [full, a, b, c, d]) if (t) t.dispose(); },
+    init() { init(); can = on; }, size, get on() { return on; }, off() { on = false; for (const t of [full, a, b, c, d]) if (t) t.dispose(); full = a = b = c = d = null; W = H = 0; },
+    want(yes) { if (!yes) { if (on) this.off(); } else if (can) on = true; },
     draw(s, cam1) {
       if (!on) { renderer.setRenderTarget(null); renderer.render(s, cam1); return; } size(); renderer.setRenderTarget(full); renderer.render(s, cam1); const n = renderer.info.render.calls, tr = renderer.info.render.triangles; this.calls = n; this.tris = tr;
       const M = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; mats.pick.uniforms.t.value = full.texture; mats.pick.uniforms.p.value.set(1 / W, 1 / H); pass(mats.pick, a); smear(a, b, a); smear(a, d, c); const u = mats.last.uniforms; u.t.value = full.texture; u.b1.value = a.texture; u.b2.value = c.texture; u.r.value = W / H; u.e.value = renderer.toneMappingExposure; pass(mats.last, null); renderer.shadowMap.autoUpdate = M;

@@ -183,7 +183,7 @@ function count(t) { $('count').textContent = t || ''; }
 /* ---------- running a chapter ---------- */
 const CH = [];
 function start(ch, st = 0) {
-  G.run++; SLAM.off(); renderer.toneMappingExposure = 1.12; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); $('hud').classList.remove('low'); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty', 'pic'); $('map').className = ''; SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
+  G.run++; document.body.classList.remove('wheel'); SLAM.off(); SCAN.off(); renderer.toneMappingExposure = 1.12; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); $('hud').classList.remove('low'); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty', 'pic'); $('map').className = ''; SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
   S.ch = ch; S.stage = st; S.best = Math.max(S.best, ch); if (G.mode !== 'title') save(); const c = CH[ch]; c.build(st); hudHearts(); $('goal').textContent = ''; $('chap').textContent = c.name; c.tick && G.ticks.push(c.tick); stepCam(.001);
   if (G.mode !== 'title') { G.mode = 'play'; screens(); const f = $('fade'); f.className = 'cut'; void f.offsetWidth; f.className = ''; c.script(st); }
 }
@@ -201,7 +201,7 @@ function step(dt) {
   input.atk = input.roll = false; stepBits(dt); stepCam(dt); stepFloats(dt, cam); hud(); skipButtons(dt);
 }
 let sizeW = 0, sizeH = 0;
-function resize() { const w = $('view').clientWidth, h = $('view').clientHeight; if (!w || !h) return; sizeW = w; sizeH = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75) * quality); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function resize() { const w = $('view').clientWidth, h = $('view').clientHeight; if (!w || !h) return; sizeW = w; sizeH = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * quality); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 /* ---------- skipping: a scene plays out at once, unseen; a story chapter can be left for the next piece of action ---------- */
 const STORY = { '1.0': ['Skip to the maze', 2, 1], '2.0': ['Skip to the maze', 2, 1], '3.0': ['Skip to the flight', 3, 1], '4.0': ['Skip to the race', 4, 5], '4.6': ['Skip to the duel', 4, 2], '4.1': ['Skip to the duel', 4, 2] };
 let skipping = false, sceneT = 0;
@@ -215,9 +215,15 @@ function skipButtons(dt) {
   sceneT = inScene() ? sceneT + dt : 0; const s = G.mode === 'play' && !hero.dead && STORY[S.ch + '.' + S.stage], j = $('jump'); $('skip').hidden = sceneT < .35; document.body.classList.toggle('scene', sceneT >= .35); if (s) j.textContent = s[0]; j.hidden = !s; const fly = G.mode === 'play' && !hero.dead && S.ch === 3 && S.stage === 2 && FLIGHT.canyon; $('flip').hidden = !fly; document.body.classList.toggle('skips', !!s || fly || sceneT >= .35);
 }
 
-let last = 0, slowT = 0, seenT = 0;
-// a phone that can't keep up gets fewer pixels, in two steps, in place of a slow game
-function tuneQuality(dt) { if (quality < .6 || G.lock) return; seenT += dt; if (dt > 1 / 36) slowT += dt; if (seenT > 3) { if (slowT > 1.8) { if (quality === 1) quality = .8; else if (FILM.on) FILM.off(); else quality *= .75; resize(); } seenT = slowT = 0; } }
+let last = 0, slowT = 0, seenT = 0, grade = 0, fineT = 0, retry = 12;
+// a device that can't keep up gets fewer pixels, a step at a time, in place of a slow game. When it has kept up for a while it gets them back; if that was too much, it waits longer before the next try.
+const GRADES = [[1, 1], [.85, 1], [.7, 1], [.7, 0], [.55, 0]];
+function setGrade(i) { grade = i; quality = GRADES[i][0]; FILM.want(!!GRADES[i][1]); resize(); seenT = slowT = fineT = 0; }
+function tuneQuality(dt) {
+  if (G.lock) return; seenT += dt; if (dt > 1 / 40) slowT += dt; if (seenT < 2.5) return; const slow = slowT / seenT; seenT = slowT = 0;
+  if (slow > .5) { if (grade < GRADES.length - 1) { if (fineT < 0) retry = Math.min(240, retry * 2); setGrade(grade + 1); } return; }
+  fineT += 2.5; if (grade && slow < .06 && fineT > retry) { setGrade(grade - 1); fineT = -10; } // below zero: still on trial after a step up
+}
 function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if ($('view').clientWidth !== sizeW || $('view').clientHeight !== sizeH) resize(); /* phones report a turn before the page has its new shape, so look for ourselves */ if (JQ.hold || skipping || G.mode === 'paused') return; tuneQuality(dt); step(dt); SOUND.tick(); FILM.draw(G.scene, cam); }
 
 /* ---------- title and menus ---------- */
