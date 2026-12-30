@@ -4,7 +4,7 @@ const HEROES = [
   { id: 'ryan', name: 'Ryan C.', stats: [3, 3, 3, 4, 5], line: 'Sells it, designs it, ships it. Has another idea already.', pen: 'Black steel, gold nib.',
     look: { ...HERO, skin: '#eab48f', hair: '#33201a', crop: 1, beardFull: '#2e1a10', glasses: '#8a5a3c', eyes0: '#4f7468', top: '#15161c', lapel: '#3a3d4a', legs: '#111217', boots: '#08080b', trim: '#20222a', bow: '#08080c', bloom: '#e2607f', cape: null, pen: { edge: '#f0cf7e', face: '#23252e', side: '#0e0f14', line: '#e0b24e', metal: '#e6b65c', gem: '#f4c0d1', grip: '#101116', glow: '#120c02' } }, trail: [1, .68, .2],
     skills: {
-      heart: { lines: ['Clinical, engineering, analytics and sales, all pulling toward one member experience.'], gain: 'A team behind you: you gain a heart.' },
+      heart: { lines: ['Clinical, engineering, analytics and sales, all pulling toward one member experience.'], gain: 'A team behind you: every knock costs you less.' },
       fan: { name: 'Consultative Selling', col: '#5fe39a', prop: 'blades', lines: ['Fifteen years across the table: ceiling fans, aircraft parts, video. You know how people decide, and who has to say yes.'], gain: 'You learn the Full Pitch. Hold Strike, then let go: a spinning strike.' },
       prop: { name: 'Care Navigation', col: '#5fb8ff', prop: 'compass', lines: ['Access Plus. Getting to care used to take weeks. You got it under 48 hours.'], gain: 'You know the quickest way through: your roll goes farther.' },
       film: { name: 'Healthcare Analytics', prop: 'film', lines: ['Member data and clinical data, finally in one clear view that clients could act on.'], gain: 'You can see where you have been. In the labyrinth, the path you have walked will glow.' },
@@ -21,9 +21,9 @@ const outfit = (o = {}) => ({ ...who().look, ...o });
 const desertSuit = () => outfit({ ...HERO_DESERT, skin: who().look.skin, hair: who().look.hair, pen: who().look.pen, cap: null, sleeve: null, shield: null, scarf: null, bow: null, plain: 0 });
 /* what the bars on the title screen mean, and what each one does, from 1 to 5. Three is ordinary.
    Speed: running, and the top end in both races. Focus: steering and stopping; at 1 the mind wanders, see stray().
-   Work ethic: hearts, because they keep going. Hustle: longer rolls and quicker drift boosts. Creativity: harder hits. */
+   Work ethic: each hit costs less resilience, because they keep going. Hustle: longer rolls and quicker drift boosts. Creativity: harder hits. */
 const STATS = ['Speed', 'Focus', 'Work ethic', 'Hustle', 'Creativity'], stat = i => who().stats[i], by = (i, ...v) => v[stat(i) - 1];
-const PERK = { run: () => by(0, .86, .92, .97, 1.04, 1.17), top: () => by(0, .97, .985, 1, 1.015, 1.045), focus: () => by(1, .88, .94, 1, 1.05, 1.1), hearts: () => stat(2) - 3, roll: () => by(3, .82, .88, 1, 1.08, 1.16), drift: () => by(3, .65, .78, 1, 1.12, 1.25), hit: () => by(4, .8, .9, 1, 1.12, 1.25), cheer: () => who().cheer || ['Nice', 'Smooth', 'Hired!'] };
+const PERK = { run: () => by(0, .86, .92, .97, 1.04, 1.17), top: () => by(0, .97, .985, 1, 1.015, 1.045), focus: () => by(1, .88, .94, 1, 1.05, 1.1), grit: () => stat(2) - 3, roll: () => by(3, .82, .88, 1, 1.08, 1.16), drift: () => by(3, .65, .78, 1, 1.12, 1.25), hit: () => by(4, .8, .9, 1, 1.12, 1.25), cheer: () => who().cheer || ['Nice', 'Smooth', 'Hired!'] };
 const SHINY = ['Ooh, a chicken!', 'Shiny!', 'Is that a pot?', 'Where was I?', 'Butterfly!', 'What was the quest again?', 'New tab!', 'Just one video...', 'I should learn the ocarina'];
 /* someone with no focus drifts off course for a moment every so often, never with a foe about. Hands back how hard they are pulled, -1 to 1. */
 const stray = { next: 6, left: 0, dir: 1, n: 0 };

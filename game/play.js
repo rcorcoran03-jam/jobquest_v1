@@ -33,9 +33,11 @@ function solidAt(x, z, r) { const s = { x, z, r }; G.solids.push(s); return s; }
 function collide(o, r) { for (const s of G.solids) { const dx = o.x - s.x, dz = o.z - s.z, d = Math.hypot(dx, dz), m = r + s.r; if (d < m && d > 1e-4) { if (s.low && o === hero && hero.roll > 0) continue; o.x = s.x + dx / d * m; o.z = s.z + dz / d * m; } } if (G.block) G.block(o, r); }
 
 /* ---------- the hero ---------- */
-const maxHearts = () => TUNE.hearts + PERK.hearts() + (S.relics.heart ? 1 : 0) + (S.stance === 2 ? 1 : 0);
+/* Resilience: five sections, the same five for everyone. An ordinary hit costs one; hard workers, and heroes with people behind them, lose less of it.
+   Small things top up the section you are on (capped), and a win in the story brings back a whole one (regain). */
+const FULL = 5, toll = () => FULL / Math.max(2, TUNE.hearts + PERK.grit() + (S.relics.heart ? 1 : 0) + (S.stance === 2 ? 1 : 0));
 function makeHero(x, z, yaw = Math.PI) {
-  const m = person(S.ch >= 4 && S.stage >= 1 && S.stage < 5 ? desertSuit() : outfit()), old = hero; hero = { x, z, y: G.H(x, z), yaw, vx: 0, vz: 0, m, hp: maxHearts(), safe: 0, swing: 0, side: 1, cool: 0, combo: 0, queue: false, roll: 0, rollCool: 0, charge: 0, spin: 0, still: 0, walk: null, dead: 0, pose: {}, hit: new Set(), sh: shade(.5), show: true };
+  const m = person(S.ch >= 4 && S.stage >= 1 && S.stage < 5 ? desertSuit() : outfit()), old = hero; hero = { x, z, y: G.H(x, z), yaw, vx: 0, vz: 0, m, hp: FULL, safe: 0, swing: 0, side: 1, cool: 0, combo: 0, queue: false, roll: 0, rollCool: 0, charge: 0, spin: 0, still: 0, walk: null, dead: 0, pose: {}, hit: new Set(), sh: shade(.5), show: true };
   G.scene.add(m.root); hero.trail = ribbon(); hero.glow = halo('#ffe08a', 2.4, 0); G.scene.add(hero.glow); V.cut = true; void old;
 }
 /* the light a blade leaves behind it: the last few places its edge has been, joined up */
@@ -50,12 +52,14 @@ function walkTo(x, z, sp = 3.4) { hero.walk = { x, z, sp }; const t = G.t; retur
 function hurt(n, from, why) {
   if (hero.safe > 0 || hero.dead || G.lock || G.mode !== 'play') return false;
   if (hero.roll > 0) { if (S.ch >= 4 && hero.rollAge < .3 && G.slow <= 0) { G.slow = 1.1; SOUND.play('dodge'); float('Foresight', hero.x, hero.y + 2.3, hero.z, 'gold'); } return false; }
-  hero.hp -= n; hero.safe = TUNE.hurtSafe; hero.charge = 0; hero.swing = 0; shake = .5; stopT = .06; SOUND.play('hurt'); spray(hero.x, hero.y + 1, hero.z, ['#ff4d4d', '#ffd1b0'], 14, 5); document.body.classList.remove('ouch'); void document.body.offsetWidth; document.body.classList.add('ouch');
+  hero.hp -= n * toll(); hero.safe = TUNE.hurtSafe; hero.charge = 0; hero.swing = 0; shake = .5; stopT = .06; SOUND.play('hurt'); spray(hero.x, hero.y + 1, hero.z, ['#ff4d4d', '#ffd1b0'], 14, 5); document.body.classList.remove('ouch'); void document.body.offsetWidth; document.body.classList.add('ouch');
   if (from) { const a = Math.atan2(hero.x - from.x, hero.z - from.z); hero.vx = Math.sin(a) * 8; hero.vz = Math.cos(a) * 8; } if (why) float(why, hero.x, hero.y + 2.3, hero.z, 'red');
-  if (hero.hp <= 0) { hero.dead = .001; hero.hp = 0; S.falls++; save(); SOUND.music(null); SOUND.play('fall'); hudHearts(); const r = G.run; wait(1.5).then(() => { if (r === G.run) { G.mode = 'dead'; const d = DEATHS[S.ch]; $('dh').textContent = d[0]; $('dt').textContent = d[1]; screens(); } }); }
+  if (hero.hp < .02) { hero.dead = .001; hero.hp = 0; S.falls++; save(); SOUND.music(null); SOUND.play('fall'); hudHearts(); const r = G.run; wait(1.5).then(() => { if (r === G.run) { G.mode = 'dead'; const d = DEATHS[S.ch]; $('dh').textContent = d[0]; $('dt').textContent = d[1]; screens(); } }); }
   hudHearts(); return true;
 }
-function heal(n) { if (hero.hp >= maxHearts()) return; hero.hp = Math.min(maxHearts(), hero.hp + n); SOUND.play('heal'); spray(hero.x, hero.y + .5, hero.z, ['#ff8fa8', '#ffe0e6'], 8, 1.5, { up: 3, g: 2 }); hudHearts(); }
+function heal(n, capped) { const top = capped ? Math.ceil(hero.hp - 1e-6) : FULL; if (hero.hp >= top || hero.dead) return false; hero.hp = Math.min(top, hero.hp + n); if (!capped) { SOUND.play('heal'); spray(hero.x, hero.y + .5, hero.z, ['#48dcf0', '#d8fbff'], 8, 1.5, { up: 3, g: 2 }); } hudHearts(); return true; }
+// a small win in the story: one section back, and the bar flashes
+function regain(why) { if (heal(1)) float(`${why} +1`, hero.x, hero.y + 2.7, hero.z, 'gold'); }
 function nearestFoe(r) { let b = null, d = r; for (const f of G.foes) { if (f.dead || f.off) continue; const q = dist(f, hero) - f.r; if (q < d) { d = q; b = f; } } return b; }
 function nearAct() { let b = null, d = 1e9; for (const a of G.acts) { const q = dist(a, hero); if (q < a.r && q < d) { d = q; b = a; } } return b; }
 function strike(r, arc, dmg) { for (const f of [...G.foes]) { if (f.dead || f.off || hero.hit.has(f)) continue; const d = dist(f, hero); if (d > r + f.r) continue; if (arc < 3 && d > .9 && Math.abs(angDiff(Math.atan2(f.x - hero.x, f.z - hero.z), hero.yaw)) > arc) continue; hero.hit.add(f); damage(f, dmg); } for (const s of G.shots) if (Math.hypot(s.x - hero.x, s.z - hero.z) < r && !s.mine) { s.life = 0; spray(s.x, s.y, s.z, s.col || '#ff8a3c', 8, 3); SOUND.play('pop'); } }
@@ -83,7 +87,7 @@ function stepHero(dt) {
   if (h.dead) { h.vx *= .9; h.vz *= .9; h.dead += dt; }
   h.x += h.vx * dt; h.z += h.vz * dt; if (!h.ghost) collide(h, .42); const gy = G.H(h.x, h.z); h.y = h.air != null ? h.air : lerp(h.y, gy, ease(18, dt)); h.speed = Math.hypot(h.vx, h.vz);
   if (h.swing > 0) { const q = 1 - h.swing / h.swingT; if (q > .17 && q < .72) strike(TUNE.reach + (h.step === 2 ? .35 : 0), h.step === 2 ? 1 : TUNE.arc, PERK.hit() * (S.stance === 0 ? 1.5 : 1) * (h.step === 2 ? 1.5 : 1)); h.swing -= dt; } if (h.spin > 0) { strike(TUNE.spinR, 9, 2 * PERK.hit()); h.spin -= dt; }
-  if (S.relics.lotus && h.speed < .3 && !G.lock && !h.dead && h.hp < maxHearts()) { h.still += dt; if (h.still > 2.6) { h.still = 0; heal(1); } } else h.still = 0;
+  if (S.relics.lotus && h.speed < .3 && !G.lock && !h.dead && h.hp < FULL) { h.still += dt; if (h.still > 2.6) { h.still = 0; heal(1); } } else h.still = 0;
   const bank = clamp(((h.vx - sx) * Math.cos(h.yaw) - (h.vz - sz) * Math.sin(h.yaw)) / Math.max(dt, .004) * -.006, -.3, .3); h.bank = lerp(h.bank || 0, h.swing > 0 ? 0 : bank, ease(8, dt));
   h.m.spin = h.spin > 0 ? (1 - h.spin / .5) * TAU * 2 : 0; posePerson(h.m, dt, { speed: h.roll > 0 ? 0 : h.speed < .4 ? 0 : h.speed, bank: h.bank, guard: h.guard, attack: h.swing > 0 ? { q: 1 - h.swing / h.swingT, side: h.side, kind: h.step } : h.spin > 0 ? { q: .3, side: 1 } : null, roll: h.roll > 0 ? 1 - h.roll / h.rollT : 0, wind: h.charge > .2 ? .55 : 0, ...h.pose });
   const r = h.m.root; r.position.set(h.x, h.y, h.z); r.rotation.y = h.yaw; r.rotation.x = h.dead ? -Math.min(1, h.dead * 2.4) * 1.45 : h.tilt || 0; r.visible = h.show && !(h.safe > 0 && !h.dead && Math.sin(G.t * 38) > .3); h.sh.position.set(h.x, gy + .06, h.z); h.sh.visible = h.show;
@@ -108,7 +112,7 @@ function damage(f, n) {
   if (f.guard) { SOUND.play('pop'); float(f.guard, f.x, f.y + 2.6, f.z); return; } f.hp -= n; f.flash = .1; stopT = Math.max(stopT, .045); shake = Math.max(shake, .16); SOUND.play('hit'); const a = Math.atan2(f.x - hero.x, f.z - hero.z); if (!f.boss) { f.vx = Math.sin(a) * 9; f.vz = Math.cos(a) * 9; if (f.kind !== 'fade' || f.st === 'rest') { f.st = 'hurt'; f.t = .28; } } spray(f.x, f.y + 1, f.z, ['#fff3c4', '#ffb84d', '#fff'], 10, 5);
   if (f.hp <= 0) { f.dead = .001; S.foes++; SOUND.play('pop'); spray(f.x, f.y + .8, f.z, f.gore || ['#cfd6e8', '#7d869e', '#fff'], 20, 5, { life: .7, size: 1.5 }); if (f.last) float(f.last, f.x, f.y + 1.8, f.z, 'bark', f.name); if (f.onDie) f.onDie(f); else if (!f.boss && Math.random() < (hero.hp <= 2 ? .6 : .25)) drop(f.x, f.z); }
 }
-function drop(x, z) { const g = new T.Group(); g.add(solid([[bl(.2, -.13, .1, 0), '#ff4d62'], [bl(.2, .13, .1, 0), '#ff4d62'], [cn(.29, .42, 0, -.12, 0, Math.PI), '#ff4d62']])); g.add(halo('#ff8fa0', 1.5, .5)); G.scene.add(g); let t = 0; G.ticks.push(dt => { t += dt; g.position.set(x, G.H(x, z) + .7 + Math.sin(t * 3) * .1, z); g.rotation.y = t * 2; if (Math.hypot(hero.x - x, hero.z - z) < 1.1) { heal(1); t = 99; } if (t > 14) { G.scene.remove(g); return true; } }); }
+function drop(x, z) { const g = new T.Group(); g.add(solid([[bx(.72, .42, .2), '#101a2b'], [bx(.56, .26, .24), '#48dcf0']])); g.add(halo('#48dcf0', 1.6, .55)); G.scene.add(g); let t = 0; G.ticks.push(dt => { t += dt; g.position.set(x, G.H(x, z) + .7 + Math.sin(t * 3) * .1, z); g.rotation.y = t * 2; if (Math.hypot(hero.x - x, hero.z - z) < 1.1) { heal(1); t = 99; } if (t > 14) { G.scene.remove(g); return true; } }); }
 function stepFoes(dt) {
   const winding = G.foes.filter(f => !f.dead && (f.st === 'wind' || f.st === 'strike')).length; let slots = 2 - winding;
   for (const f of G.foes) {
@@ -161,8 +165,11 @@ function stepCam(dt) {
 const look = (px, py, pz, lx, ly, lz, o = {}) => { V.shot = { pos: V3(px, py, pz), look: V3(lx, ly, lz), ...o }; }; const unlook = cut => { V.shot = null; if (cut) V.cut = true; };
 
 /* ---------- HUD ---------- */
-const HEART = '<svg viewBox="0 0 32 29"><path d="M16 28C4 19 1 14 1 9a8 8 0 0 1 15-4 8 8 0 0 1 15 4c0 5-3 10-15 19z"/></svg>';
-function hudHearts() { const n = maxHearts(); let h = ''; for (let i = 0; i < n; i++) h += `<i class="${i < Math.ceil(hero.hp) ? 'full' : ''}">${HEART}</i>`; $('hearts').innerHTML = h; $('hearts').setAttribute('aria-label', `${Math.ceil(hero.hp)} of ${n} hearts`); }
+let shown = FULL;
+function hudHearts() {
+  const q = clamp(hero.hp, 0, FULL), up = q > shown + .3; let b = ''; for (let i = 0; i < FULL; i++) b += `<i class="${up && i >= Math.floor(shown + .02) && i < q ? 'up' : ''}"><b style="width:${clamp(q - i, 0, 1) * 100}%"></b></i>`; shown = q; $('hearts').style.display = (S.ch === 2 && S.stage === 3) || (S.ch === 4 && S.stage === 5) ? 'none' : ''; // nothing drains it in the races
+  $('hearts').innerHTML = `<div id="grit" class="${q < 1.01 ? 'hot' : ''}"><span>Resilience</span><div>${b}</div></div>`; $('hearts').setAttribute('aria-label', `Resilience ${Math.round(q / FULL * 100)} percent`);
+}
 function bossBar(name, f) { $('boss').hidden = !name; if (name) { $('bn').textContent = name; G.boss = f; } else G.boss = null; }
 let lastLabel = '';
 function hud() {
@@ -176,7 +183,7 @@ function count(t) { $('count').textContent = t || ''; }
 /* ---------- running a chapter ---------- */
 const CH = [];
 function start(ch, st = 0) {
-  G.run++; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); $('hud').classList.remove('low'); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty', 'pic'); $('map').className = ''; SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
+  G.run++; SLAM.off(); renderer.toneMappingExposure = 1.12; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); $('hud').classList.remove('low'); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty', 'pic'); $('map').className = ''; SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
   S.ch = ch; S.stage = st; S.best = Math.max(S.best, ch); if (G.mode !== 'title') save(); const c = CH[ch]; c.build(st); hudHearts(); $('goal').textContent = ''; $('chap').textContent = c.name; c.tick && G.ticks.push(c.tick); stepCam(.001);
   if (G.mode !== 'title') { G.mode = 'play'; screens(); const f = $('fade'); f.className = 'cut'; void f.offsetWidth; f.className = ''; c.script(st); }
 }
@@ -187,7 +194,7 @@ function pause() { if (G.mode !== 'play') return; G.mode = 'paused'; SOUND.quiet
 function resume() { if (G.mode !== 'paused') return; G.mode = 'play'; SOUND.quiet(false); for (const k in keys) keys[k] = 0; screens(); document.activeElement && document.activeElement.blur(); }
 
 function step(dt) {
-  readInput(); if (stopT > 0) { stopT -= dt; dt *= .08; } if (G.slow > 0) { G.slow -= dt; dt *= .38; } document.body.classList.toggle('slow', G.slow > 0);
+  readInput(); if (stopT > 0) { stopT -= dt; dt *= .08; } if (G.slow > 0) { G.slow -= dt; dt *= .38; } document.body.classList.toggle('slow', G.slow > 0 && !G.rail);
   G.t += dt; if (G.mode === 'play') S.time += dt; stepWaits();
   if (G.rail) G.rail(dt); else { stepHero(dt); stepFoes(dt); stepShots(dt); }
   const run = G.run; for (const f of [...G.ticks]) { const gone = f(dt); if (G.run !== run) break; if (gone) G.ticks = G.ticks.filter(q => q !== f); }
@@ -205,7 +212,7 @@ async function skipScene() {
   if (G.run === run) { V.cut = true; $('banner').className = ''; } sceneT = 0; skipButtons(0);
 }
 function skipButtons(dt) {
-  sceneT = inScene() ? sceneT + dt : 0; const s = G.mode === 'play' && !hero.dead && STORY[S.ch + '.' + S.stage], j = $('jump'); $('skip').hidden = sceneT < .35; if (s) j.textContent = s[0]; j.hidden = !s; const fly = G.mode === 'play' && !hero.dead && S.ch === 3 && S.stage === 2 && FLIGHT.canyon; $('flip').hidden = !fly; document.body.classList.toggle('skips', !!s || fly || sceneT >= .35);
+  sceneT = inScene() ? sceneT + dt : 0; const s = G.mode === 'play' && !hero.dead && STORY[S.ch + '.' + S.stage], j = $('jump'); $('skip').hidden = sceneT < .35; document.body.classList.toggle('scene', sceneT >= .35); if (s) j.textContent = s[0]; j.hidden = !s; const fly = G.mode === 'play' && !hero.dead && S.ch === 3 && S.stage === 2 && FLIGHT.canyon; $('flip').hidden = !fly; document.body.classList.toggle('skips', !!s || fly || sceneT >= .35);
 }
 
 let last = 0, slowT = 0, seenT = 0;

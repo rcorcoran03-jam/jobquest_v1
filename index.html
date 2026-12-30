@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.28.1 (inside Kernel Lab)                  ║
+║  JOBQUEST — Starter Edition  ·  v1.33.0 (the internal candidate)             ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,32 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_33_0 Game: a new arena round, The Internal Candidate (game/slam.js).     ║
+║          Your HR business partner says you are a strong fit, then throws ten ║
+║          questions as baseball pitches, seen through your own eyes: fastball,║
+║          curveball, sinker, knuckleball. Hold to load, tap to swing. Loading ║
+║          for over five seconds over-prepares it. Nine arena rounds now.      ║
+║  v1_32_0 Game: a new look for the worm ride. Armoured soldiers and a rider   ║
+║          in lifelike proportions, cracked worm hide, rippled sand, layered   ║
+║          rock, worn metal, and soft dust and smoke (game/real.js). The closing║
+║          talk is rewritten: three questions, each answer with its own reply. ║
+║  v1_31_1 Game: no more buzz at the end of the worm ride (a warning and its   ║
+║          sound repeated every frame), and pop-up words no longer stack.      ║
+║  v1_31_0 Game: Resilience replaces hearts in every chapter, five sections    ║
+║          that drain, with a small win in each chapter that restores one.     ║
+║          Worm ride: about twice the rockets.                                 ║
+║  v1_30_0 Game: fighters on the hillsides launch rockets at the worm, more    ║
+║          often further north, and two enemy ships join near the end with     ║
+║          missiles. Dive or slide clear. The shield is now Resilience, in five║
+║          sections: hordes top one up, and a harvester wins a lost one back.  ║
+║  v1_29_1 Game: the worm swallows what it hits. Harvesters dig AI chips,      ║
+║          hordes run in columns and fire bolts, dives last as long as the     ║
+║          button is held, and a shield bar stands in for hearts on this ride. ║
+║  v1_29_0 Game: the worm dives. Hold to go under rock, let go to burst up     ║
+║          through a spice harvester. Hordes and harvesters replace the towers,║
+║          and hits in a row build a chain that adds speed and score.          ║
+║  v1_28_2 Game: the sandworm steers much faster, and no tower stands further  ║
+║          across than there is time to reach.                                 ║
 ║  v1_28_1 Game: Kernel Lab can be walked into (hearth, projector, whiteboard, ║
 ║          desk, a meeting) and holds two of the seven chips; the other five   ║
 ║          are out in the snow. Drones come one at a time, from the top.       ║
@@ -675,9 +701,9 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.28.1">
-<meta name="jq-base" content="57">
-<meta name="jq-date" content="2026-12-27">
+<meta name="jq-version" content="1.33.0">
+<meta name="jq-base" content="65">
+<meta name="jq-date" content="2026-12-30">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest 2027 — Job Search OS</title>
 
@@ -1652,7 +1678,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.28.1';
+const APP_VERSION = '1.33.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10414,7 +10440,7 @@ const GAME_STYLES = {
 // chapter, tint, then stops: [style, name, picture, what you do, who says it, the line]
 const GAME_MAP = [
   ['Thrown to the wolves', '#1C222E', [
-    ['arena', 'The arena', 'arena', 'One steel pen, one opening, and eight rounds in a stadium at the heart of a black and white city. The crowd is everyone else who applied.', 'The Announcer', 'Fresh from a restructure, please welcome... an applicant!'],
+    ['arena', 'The arena', 'arena', 'One steel pen, one opening, and nine rounds in a stadium at the heart of a black and white city. One of them is baseball. The crowd is everyone else who applied.', 'The Announcer', 'Fresh from a restructure, please welcome... an applicant!'],
     ['run', 'The great escape', 'escape', 'Loops, springs and gold rings, with the rest of the applicant pool right behind you.', 'What you realize', 'That is not a round. That is the whole job market.']]],
   ['The cave of self-discovery', '#3A2140', [
     ['quest', 'The cave', 'cave', 'Six skills are laid out on the stones, and each one gives you something new to do.', 'By the fire', 'The job description asked for all of them. You check, and you already have them.']]],
@@ -10428,7 +10454,7 @@ const GAME_MAP = [
   ['Dune: Desolate, Unanswered, Nobody Emails', '#5A3320', [
     ['kart', 'The speeder race', 'race', 'Three laps, six riders and one opening. Mind the cliff edge, the canyon jump and the sandstorm.', 'Desert Radio', 'Last call for the speeder race! No cover letter required.'],
     ['story', 'The desert camp', 'dune', 'Earn a desert name, pass the test of the box, and duel the internal candidate.', 'The Reverend Recruiter', 'The take-home assignment. It should only take two to three hours.'],
-    ['ride', 'Ride the worm', 'worm', 'Take the biggest thing in the desert north, through the ghosting towers, to your last employer\u2019s gate.', 'The gate', 'Your badge does not open this gate!']]]
+    ['ride', 'Ride the worm', 'worm', 'Take the biggest thing in the desert north, swallowing chip harvesters as you go, to your last employer\u2019s gate.', 'The gate', 'Your badge does not open this gate!']]]
 ];
 function gameMapHtml() {
   const icon = k => `<svg viewBox="0 0 64 64" aria-hidden="true">${GAME_STYLES[k][2]}</svg>`;

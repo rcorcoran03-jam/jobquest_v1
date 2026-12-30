@@ -9,7 +9,7 @@ function rng(s) { return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s
 const STILL = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- save: chapter, relics and tallies, kept in this browser only ---------- */
-const FRESH = () => ({ ch: 0, stage: 0, best: 0, relics: {}, stance: -1, time: 0, falls: 0, foes: 0, chips: 0, rough: false, race: 0, board: null, done: false, hero: 'ryan' });
+const FRESH = () => ({ ch: 0, stage: 0, best: 0, relics: {}, stance: -1, slam: 0, time: 0, falls: 0, foes: 0, chips: 0, rough: false, race: 0, board: null, done: false, hero: 'ryan' });
 let S = FRESH();
 try { const was = JSON.parse(localStorage.getItem('jobquest-game') || '{}'); if (!was.hero && (was.ch || was.stage)) was.hero = 'blue'; /* a quest begun before there was a choice */ S = Object.assign(FRESH(), was); } catch {}
 function save() { try { localStorage.setItem('jobquest-game', JSON.stringify(S)); } catch {} }
@@ -43,6 +43,7 @@ function bindTouch() {
   v.addEventListener('pointerdown', e => {
     if (G.mode !== 'play') return;
     if (talk.open) return talk.next();
+    if (SLAM.on) { input.atk = true; return; } // at the plate, a tap anywhere swings
     if (e.pointerType === 'mouse') { input.atk = true; keys.a = 1; return; }
     if (stick.id == null && e.clientX < innerWidth * .62) { stick.id = e.pointerId; stick.ox = e.clientX; stick.oy = e.clientY; stick.x = stick.y = stick.side = 0; pad.style.left = e.clientX + 'px'; pad.style.top = e.clientY + 'px'; pad.className = 'on'; }
   });
@@ -59,7 +60,7 @@ function readInput() {
   let side = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + (stick.side || 0), x = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) + stick.x, y = (keys.u ? 1 : 0) - (keys.d ? 1 : 0) + stick.y, held = !!keys.a;
   const p = navigator.getGamepads && [...navigator.getGamepads()].find(Boolean);
   if (p) { if (Math.hypot(p.axes[0], p.axes[1]) > .2) { x += p.axes[0]; y -= p.axes[1]; side += p.axes[0]; } const b = (p.buttons[0].pressed ? 1 : 0) | (p.buttons[1].pressed || p.buttons[2].pressed ? 2 : 0), d = b & ~padWas; padWas = b; if (d & 1) { if (talk.open) talk.next(); else input.atk = true; } if (d & 2) input.roll = true; held = held || !!(b & 1); }
-  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } input.x = x; input.y = y; input.side = clamp(side, -1, 1); input.held = held;
+  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } input.x = x; input.y = y; input.side = clamp(side, -1, 1); input.held = held; input.load = !!keys.c || !!(p && (p.buttons[1].pressed || p.buttons[2].pressed));
 }
 
 /* ---------- the cockpit stick: pull back to climb, like a real one, until the player flips it ---------- */
@@ -105,7 +106,7 @@ function fade(on, white) { const f = $('fade'); f.className = (on ? 'on' : '') +
 
 /* short words that float up from a place in the world */
 const floats = [];
-function float(text, x, y, z, cls = '', who = '', must = false) { if (cls === 'bark') return quote.say(text, who, must); if (floats.length > 14) floats.shift().e.remove(); const e = document.createElement('span'); e.textContent = text; e.className = cls; $('floats').append(e); floats.push({ e, x, y, z, t: 0, life: 1.1 }); }
+function float(text, x, y, z, cls = '', who = '', must = false) { if (cls === 'bark') return quote.say(text, who, must); if (floats.some(f => f.e.textContent === text && f.t < .3 && Math.hypot(f.x - x, f.z - z) < 3)) return; if (floats.length > 14) floats.shift().e.remove(); const e = document.createElement('span'); e.textContent = text; e.className = cls; $('floats').append(e); floats.push({ e, x, y, z, t: 0, life: 1.1 }); }
 /* things the world says out loud: one small box at the side, one at a time, with long gaps so it never covers the action */
 const quote = {
   GAP: 22, t: 0, rest: 5, said: [],
@@ -117,7 +118,12 @@ const quote = {
 const PV = new T.Vector3();
 function stepFloats(dt, cam) {
   quote.step(dt);
-  for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t += dt; if (f.t > f.life) { f.e.remove(); floats.splice(i, 1); continue; } PV.set(f.x, f.y + f.t * .7, f.z).project(cam); const off = PV.z > 1, half = f.e.offsetWidth / 2 + 8; f.e.style.transform = `translate(${clamp((PV.x + 1) / 2 * innerWidth, half, innerWidth - half)}px,${(1 - PV.y) / 2 * innerHeight}px) translate(-50%,-50%)`; f.e.style.opacity = off ? 0 : Math.min(1, (f.life - f.t) * 3); }
+  const taken = []; // newest first: an older word that would land on one already placed moves up out of its way
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i]; f.t += dt; if (f.t > f.life) { f.e.remove(); floats.splice(i, 1); continue; } PV.set(f.x, f.y + f.t * .7, f.z).project(cam); const off = PV.z > 1; f.w ||= f.e.offsetWidth; f.h ||= f.e.offsetHeight; const half = f.w / 2 + 8, x = clamp((PV.x + 1) / 2 * innerWidth, half, innerWidth - half); let y = (1 - PV.y) / 2 * innerHeight;
+    if (!off) { for (let n = 0; n < 6; n++) { const q = taken.find(o => Math.abs(o.x - x) < (o.w + f.w) / 2 + 6 && Math.abs(o.y - y) < (o.h + f.h) / 2); if (!q) break; y = q.y - (q.h + f.h) / 2 - 1; } taken.push({ x, y, w: f.w, h: f.h }); }
+    f.e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; f.e.style.opacity = off ? 0 : Math.min(1, (f.life - f.t) * 3);
+  }
 }
 
 /* ---------- sound: all synthesised, nothing sampled ---------- */
@@ -139,7 +145,16 @@ const SOUND = (() => {
   function tone(f, t, d, type, v, dest = out, to) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(dest); o.start(t); o.stop(t + d + .02); }
   function hiss(t, d, f, v, dest = out) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b).connect(g).connect(dest); s.start(t, Math.random()); s.stop(t + d); }
   const run = (ns, gap, type, v, d = .3) => t => ns.forEach((n, i) => tone(hz(n), t + i * gap, d, type, v));
-  const fx = {
+  let nomI = 0; const fx = {
+    // eaten: two wet gulps, then a bright rise; nom is one bite, a step up the scale each time
+    gulp: t => { tone(210, t, .16, 'sine', .5, out, 70); tone(170, t + .13, .2, 'sine', .5, out, 55); hiss(t, .18, 420, .3); [72, 76, 79, 84, 88].forEach((n, i) => tone(hz(n), t + .2 + i * .065, .42, 'triangle', .2)); hiss(t + .3, .5, 6000, .12); },
+    nom: t => { const n = [67, 69, 72, 74, 76, 79, 81, 84][nomI++ % 8]; tone(hz(n), t, .13, 'triangle', .17); tone(hz(n) / 2, t, .1, 'sine', .2, out, hz(n) / 4); },
+    rocket: t => { hiss(t, .9, 900, .4); tone(180, t, .7, 'sawtooth', .1, out, 620); },
+    // the ballpark: a pen meeting a question, a swing, a throw, and what the stands think of it
+    crack: t => { tone(1900, t, .05, 'square', .22, out, 500); tone(320, t, .12, 'triangle', .5, out, 120); hiss(t, .07, 3200, .9); }, whiff: t => hiss(t, .2, 1100, .6), pitch: t => { hiss(t, .28, 2100, .35); tone(520, t, .2, 'sine', .08, out, 260); },
+    cheer: t => { for (let i = 0; i < 7; i++) hiss(t + i * .16, .75, 900 + (i * 397) % 1300, .34); tone(620, t + .1, .8, 'sine', .05, out, 1100); tone(740, t + .4, .8, 'sine', .04, out, 1240); }, clap: t => { for (let i = 0; i < 9; i++) hiss(t + i * .11 + (i % 3) * .02, .05, 1700 + (i * 211) % 700, .3); },
+    boo: t => { for (const [f, d] of [[150, 0], [163, .06], [139, .12], [181, .1]]) tone(f, t + d, 1.2, 'sawtooth', .055, out, f * .8); hiss(t, 1.1, 320, .3); }, cricket: t => { for (const g of [0, .55, 1.1]) for (let i = 0; i < 4; i++) tone(4300, t + g + i * .045, .03, 'sine', .07); },
+    zap: t => { tone(1500, t, .2, 'sawtooth', .1, out, 160); hiss(t, .16, 3800, .35); }, shield: t => { tone(620, t, .4, 'sine', .22, out, 310); tone(934, t, .3, 'sine', .1, out, 470); hiss(t, .12, 2400, .25); },
     blip: t => tone(hz(76), t, .07, 'triangle', .14), swing: t => hiss(t, .16, 1800, .5), hit: t => { tone(240, t, .14, 'square', .16, out, 90); hiss(t, .1, 900, .6); }, hurt: t => { tone(200, t, .35, 'sawtooth', .22, out, 60); },
     roll: t => hiss(t, .22, 700, .4), spin: t => { hiss(t, .45, 1300, .7); tone(300, t, .4, 'triangle', .2, out, 900); }, pop: run([72, 79], .05, 'triangle', .2, .2), howl: t => { tone(290, t, .9, 'sine', .22, out, 560); tone(560, t + .85, 1.1, 'sine', .22, out, 330); },
     relic: run([65, 69, 72, 76, 77, 81, 84, 89], .11, 'triangle', .24, .6), ring: run([79, 83, 86, 91], .08, 'sine', .26, .5), chip: run([83, 90], .05, 'square', .08, .18), heal: run([72, 76], .08, 'sine', .15, .3), door: t => { tone(60, t, 1.4, 'sawtooth', .25, out, 38); hiss(t, 1.3, 260, .8); },
@@ -148,7 +163,7 @@ const SOUND = (() => {
   };
   return {
     init() { if (ac) { ac.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); out = ac.createGain(); out.gain.value = muted ? 0 : .8; out.connect(ac.createDynamicsCompressor()).connect(ac.destination); music = ac.createGain(); music.gain.value = .32; music.connect(out); eng = ac.createOscillator(); eng.type = 'sawtooth'; engF = ac.createBiquadFilter(); engF.type = 'lowpass'; engG = ac.createGain(); engG.gain.value = 0; eng.connect(engF).connect(engG).connect(out); eng.start(); noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; },
-    hush: false, play(n) { if (!this.hush && ac && ac.state === 'running') fx[n](ac.currentTime); }, music(n) { if (song !== SONGS[n]) { song = SONGS[n] || null; step = 0; } },
+    hush: false, last: {}, play(n) { if (this.hush || !ac || ac.state !== 'running' || ac.currentTime - (this.last[n] ?? -1) < .04) return; this.last[n] = ac.currentTime; fx[n](ac.currentTime); }, music(n) { if (song !== SONGS[n]) { song = SONGS[n] || null; step = 0; } },
     tick() {
       if (!ac || !song || ac.state !== 'running') return; const e = 30 / song.bpm; if (next < ac.currentTime) next = ac.currentTime + .05;
       while (next < ac.currentTime + .2) { const k = step % 32, b = song.bass[k >> 3], n = song.mel[k], d = song.drum[k % 16]; if (n) { tone(hz(n), next, e * 2.4, song.wave, song.wave === 'sawtooth' || song.wave === 'square' ? .11 : .26, music); tone(hz(n + 12), next, e, 'sine', .06, music); } if (k % 8 === 0) { tone(hz(b), next, e * 7, 'triangle', .42, music); tone(hz(b + 7), next, e * 7, 'sine', .14, music); } else if (song.bpm > 120 && k % 2 === 0) tone(hz(b), next, e, 'triangle', .34, music); if (d === 'x') tone(110, next, .16, 'sine', .8, music, 42); if (d === 'h') hiss(next, .05, 6500, .22, music); step++; next += e; }
