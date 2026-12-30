@@ -66,7 +66,7 @@ function bounce(o) {
   pmrem ||= new T.PMREMGenerator(renderer); const k0 = o.gain || 1, s = new T.Scene(), sky1 = new T.Color(o.sky), low = new T.Color(o.ground), fog = new T.Color(o.fog), g = new T.SphereGeometry(20, 24, 16), P = g.attributes.position, col = [], c = new T.Color();
   for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 20; c.copy(fog).lerp(y > 0 ? sky1 : low, Math.min(1, Math.abs(y) * 1.5)).multiplyScalar((y > 0 ? 1 : .55) * k0); col.push(c.r, c.g, c.b); } g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); s.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
   const d = V3(...(o.dir || [-8, 16, 6])).normalize(), lit = (v, w, h, col2, k) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(col2).multiplyScalar(k * k0), side: T.DoubleSide })); m.position.copy(v); m.lookAt(0, 0, 0); s.add(m); }; lit(d.clone().multiplyScalar(14), 7, 5, o.sun || '#ffffff', 7); lit(V3(-d.x, .35, -d.z).normalize().multiplyScalar(15), 11, 3, o.sky, 2.4); lit(V3(d.z, .15, -d.x).normalize().multiplyScalar(15), 3, 9, o.sky, 1.8);
-  if (envNow) envNow.dispose(); envNow = pmrem.fromScene(s, .035); s.traverse(q => { if (q.geometry) { q.geometry.dispose(); q.material.dispose(); } }); return envNow.texture;
+  const now = pmrem.fromScene(s, .035); if (!o.keep) { if (envNow) envNow.dispose(); envNow = now; } s.traverse(q => { if (q.geometry) { q.geometry.dispose(); q.material.dispose(); } }); return now.texture;
 }
 
 /* ---------- the last pass over the picture ---------- */

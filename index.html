@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.33.0 (the internal candidate)             ║
+║  JOBQUEST — Starter Edition  ·  v1.34.0 (a few quick hoops)                  ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,10 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_34_0 Game: the mine cart race opens with a hoops run (hoops that count,  ║
+║          triples, high ones that need two extra taps, and a shortcut for     ║
+║          people who know someone), and after lap two the road spirals down   ║
+║          through a snowy cavern, then a big jump and warm air lift you back. ║
 ║  v1_33_0 Game: a new arena round, The Internal Candidate (game/slam.js).     ║
 ║          Your HR business partner says you are a strong fit, then throws ten ║
 ║          questions as baseball pitches, seen through your own eyes: fastball,║
@@ -701,8 +705,8 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.33.0">
-<meta name="jq-base" content="65">
+<meta name="jq-version" content="1.34.0">
+<meta name="jq-base" content="66">
 <meta name="jq-date" content="2026-12-30">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest 2027 — Job Search OS</title>
@@ -1678,7 +1682,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.33.0';
+const APP_VERSION = '1.34.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10446,7 +10450,7 @@ const GAME_MAP = [
     ['quest', 'The cave', 'cave', 'Six skills are laid out on the stones, and each one gives you something new to do.', 'By the fire', 'The job description asked for all of them. You check, and you already have them.']]],
   ['The Mines of More Applications', '#1E2650', [
     ['maze', 'The labyrinth', 'maze', 'Find three rings, stay out of the Applicant Tracking Eye, and get past the Bar-Raiser.', 'The Bar-Raiser', 'You shall not pass... to the next stage of the process.'],
-    ['kart', 'The mine cart race', 'mine', 'Three laps of a lava cavern against Smeagoal, Gimli Feedback and friends. Fly the broken bridges, and jump when the Burnout hits the road.', 'Gandalf the Greyed Out', 'You shall not parse!']]],
+    ['kart', 'The mine cart race', 'mine', 'Jump through a few quick hoops, then three laps of a lava cavern against Smeagoal and friends, with a detour down into the hiring freeze.', 'Gandalf the Greyed Out', 'You shall not parse!']]],
   ['The AI mountaintop', '#4A2A4E', [
     ['explore', 'The summit', 'summit', 'Find AI skills in the snow, trade know-how round the fire, and open the doors of Kernel Lab.', 'The Oracle of the Summit', 'Seven chips. Enough to cross the dark, if you do not stop to train anything.'],
     ['shooter', 'Starship flight', 'flight', 'The Ghost Fleet drops in from the top. Slash it with the fins, collect better guns.', 'The ship\u2019s radio', 'It is the Ghost Fleet. Every one of them said they would be in touch by Friday.'],
