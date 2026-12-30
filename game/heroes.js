@@ -2,7 +2,7 @@
    To add one: a look for person() in models.js, a pen, five stats, and a cart in mine.js (MINECART). */
 const HEROES = [
   { id: 'ryan', name: 'Ryan C.', stats: [3, 3, 3, 4, 5], line: 'Sells it, designs it, ships it. Has another idea already.', pen: 'Black steel, gold nib.',
-    look: { ...HERO, skin: '#eab48f', hair: '#33201a', crop: 1, beardFull: '#2e1a10', glasses: '#8a5a3c', eyes0: '#4f7468', top: '#15161c', lapel: '#3a3d4a', legs: '#111217', boots: '#08080b', trim: '#20222a', bow: '#08080c', bloom: '#e2607f', cape: null, pen: { edge: '#f0cf7e', face: '#23252e', side: '#0e0f14', line: '#e0b24e', metal: '#e6b65c', gem: '#f4c0d1', grip: '#101116', glow: '#120c02' } }, trail: [1, .68, .2],
+    look: { ...HERO, skin: '#eab48f', hair: '#33201a', cut: 1, crop: 1, beardFull: '#2e1a10', glasses: '#8a5a3c', eyes0: '#4f7468', top: '#1b2745', lapel: '#26355c', legs: '#41516b', boots: '#7a4a2a', sole: '#e6ddcb', trim: '#20222a', bow: null, bloom: '#e2607f', cape: null, pen: { edge: '#f0cf7e', face: '#23252e', side: '#0e0f14', line: '#e0b24e', metal: '#e6b65c', gem: '#f4c0d1', grip: '#101116', glow: '#120c02' } }, trail: [1, .68, .2],
     skills: {
       heart: { lines: ['Clinical, engineering, analytics and sales, all pulling toward one member experience.'], gain: 'A team behind you: every knock costs you less.' },
       fan: { name: 'Consultative Selling', col: '#5fe39a', prop: 'blades', lines: ['Fifteen years across the table: ceiling fans, aircraft parts, video. You know how people decide, and who has to say yes.'], gain: 'You learn the Full Pitch. Hold Strike, then let go: a spinning strike.' },
