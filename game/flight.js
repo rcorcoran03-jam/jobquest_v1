@@ -46,7 +46,7 @@ const FLIGHT = (() => {
     f.fires = [0, 1, 2, 3, 4].map(i => { const h = halo(i % 2 ? '#ffb03d' : '#ff6a2a', 7 + i * 1.6, 0); s.add(h); return h; }); f.hit = 0; f.gates = 0; f.total = list.filter(o => o.kind === 'gate').length; slide(); steer(.001);
   }
   /* ---------- warriors on both hillsides, with launchers: Ryan, Dec 30 2026, "needs more action" ---------- */
-  const FLY = 1.75, WIDE = 3; // seconds from the hill to the ship, and how close to the middle of the ring counts as a hit
+  const FLY = 1.75, WIDE = 2.5, MARK = .9; // seconds from the hill to the ship, how close counts as a hit, and the size of the marker (Ryan, Dec 30 2026: the first rings were "too big and distracting")
   function nests1() { // two soldiers on a ledge every so often, first one side and then the other
     const R = rng(77), men2 = [REAL.soldier({ tube: 1 }), REAL.soldier({ tube: 1, kneel: 1 })], ledge = REAL.crag(21, '#64493a', '#a07d5b'), out = []; let z = -70, q = 1;
     while (z > -LEN + 150) { const x = q * (22.5 + R() * 3), y = DH(x, z) + 1.6, g = at(new T.Group(), x, y, z, ground), b = at(new T.Mesh(ledge, REAL.MAT.rock), 0, -1.7, 0, g); b.scale.set(3.4, 2.3, 3); const men = [0, 1].map(i => { const m = at(new T.Mesh(men2[i], REAL.MAT.armour), (i - .5) * 2.8, .3, i * .8, g); m.scale.setScalar(2.8); m.castShadow = true; return m; }), eye = at(halo('#ff3b4e', 3.4, 0), 0, 4.8, 1.5, g); out.push({ g, men, eye, x, y, z, q }); z -= 36 + R() * 12; q *= R() < .8 ? -1 : 1; }
@@ -54,7 +54,7 @@ const FLIGHT = (() => {
   }
   function shells1() {
     const geo = join([[cy(.24, .24, 2, 0, 0, 0, Math.PI / 2), '#6d6a66'], [cn(.24, .7, 0, 0, 1.35, Math.PI / 2), '#b01f33'], [bx(1.1, .06, .5, 0, 0, -.8), '#3b3944'], [bx(.06, 1.1, .5, 0, 0, -.8), '#3b3944']]), red = o => new T.MeshBasicMaterial({ color: '#ff2438', transparent: true, opacity: o, depthWrite: false, depthTest: false, fog: false, side: T.DoubleSide });
-    return Array.from({ length: 5 }, () => { const m = new T.Mesh(geo, REAL.MAT.metal), ring = new T.Mesh(new T.RingGeometry(WIDE - .3, WIDE, 44), red(.9)), dot = new T.Mesh(new T.CircleGeometry(WIDE, 40), red(.14)), shut = new T.Mesh(new T.RingGeometry(WIDE - .14, WIDE, 44), red(.8)); m.scale.setScalar(1.3); at(halo('#ffb03a', 5, .95), 0, 0, -1.4, m); ring.add(dot, shut); for (const o of [ring, dot, shut]) o.renderOrder = 3; m.visible = ring.visible = false; m.frustumCulled = false; G.scene.add(m, ring); return { m, ring, shut, on: false }; });
+    return Array.from({ length: 5 }, () => { const m = new T.Mesh(geo, REAL.MAT.metal), ring = new T.Mesh(new T.RingGeometry(MARK - .1, MARK, 40), red(.5)), dot = new T.Mesh(new T.CircleGeometry(.16, 16), red(.7)); m.scale.setScalar(1.3); at(halo('#ffb03a', 5, .95), 0, 0, -1.4, m); ring.add(dot); for (const o of [ring, dot]) o.renderOrder = 3; m.visible = ring.visible = false; m.frustumCulled = false; G.scene.add(m, ring); return { m, ring, on: false }; });
   }
   // never two dangers at once: no rocket lands while the ship is threading rock or dodging the worm
   const clearAt = d => list.every(o => o.kind === 'gate' || o.kind === 'chip' || Math.abs(-o.wz - d) > (o.kind === 'worm' ? 34 : 25));
@@ -87,11 +87,11 @@ const FLIGHT = (() => {
     guns(dt, live);
     const p = clamp(f.d / (LEN - 170), 0, 1); f.next -= dt; for (const n of f.nests) { const z = n.z + f.d; n.g.visible = z > -230 && z < 14; if (!n.g.visible) continue; const a = Math.atan2(f.x - n.x, -z); for (const m of n.men) m.rotation.y = a; n.eye.material.opacity = !n.shot && z > -150 ? .5 + .4 * Math.sin(G.t * 14) : 0; }
     if (live && f.alt < .02 && f.next <= 0 && f.d < LEN - 250 && clearAt(f.d + f.v * FLY)) {
-      const up = f.nests.filter(n => { const z = n.z + f.d; return !n.out && z < -58 && z > -135 && (!n.shot || (p > .45 && G.t - n.shot > .5 && !n.twice)); }).sort((a, b) => !!a.shot - !!b.shot || b.z - a.z), n = up[0]; if (n) { if (n.shot) n.twice = 1; if (fire(n)) { f.next = f.pair || p < .4 ? lerp(2.3, .95, p) : .42; f.pair = !(f.pair || p < .4); if (f.fired === 1) goal('Rockets! Fly out of the red ring, or hold Fire to shoot them down.'); if (f.fired === 3) goal(''); } } // from half way they come in twos
+      const up = f.nests.filter(n => { const z = n.z + f.d; return !n.out && z < -58 && z > -135 && (!n.shot || (p > .45 && G.t - n.shot > .5 && !n.twice)); }).sort((a, b) => !!a.shot - !!b.shot || b.z - a.z), n = up[0]; if (n) { if (n.shot) n.twice = 1; if (fire(n)) { f.next = f.pair || p < .4 ? lerp(2.3, .95, p) : .42; f.pair = !(f.pair || p < .4); if (f.fired === 1) goal('Rockets! Fly clear of the red marker, or hold Fire to shoot them down.'); if (f.fired === 3) goal(''); } } // from half way they come in twos
     }
     for (const e of f.shells) {
       if (!e.on) continue; const was = V3(e.m.position.x, e.m.position.y, e.m.position.z), q = (e.t += dt) / FLY, k = Math.min(1.25, q); e.m.position.set(lerp(e.x, e.tx, k), lerp(e.y, e.ty, k) + Math.sin(Math.min(1, k) * Math.PI) * 3.5, lerp(e.z, 0, k)); e.m.lookAt(e.m.position.clone().multiplyScalar(2).sub(was)); if (Math.random() < 50 * dt) spray(was.x, was.y, was.z, ['#ffb03a', '#8f8a80', '#d8d2c6'], 1, .6, { g: 0, up: 0, life: .5, size: 2 });
-      e.ring.position.set(e.tx, e.ty, 0); e.shut.scale.setScalar(1 + .9 * Math.max(0, 1 - q)); e.ring.children[0].material.opacity = .1 + .16 * q; e.ring.visible = q < 1 && Math.sin(G.t * lerp(14, 40, q)) > -.6;
+      e.ring.position.set(e.tx, e.ty, 0); e.ring.scale.setScalar(1 + .5 * Math.max(0, 1 - q)); e.ring.material.opacity = .3 + .45 * q; e.ring.visible = q < 1; // small and steady: it gets clearer as the rocket nears, and never flashes
       if (!e.done && q >= 1) { e.done = 1; const d = Math.hypot(f.x - e.tx, f.y - e.ty); if (live && d < WIDE) { if (hurt(1, null, 'Rocket hit')) { SOUND.play('boom'); spray(e.tx, e.ty, 0, ['#fff0d4', '#ffb03a', '#ff5a2a', '#4a4038'], 34, 9, { size: 3, life: .8 }); } } else if (live && d < 7) { float('Dodged', f.x, f.y + 3, 0, 'gold'); SOUND.play('whiff'); } }
       if (q >= 1.2) { e.on = e.done = false; e.m.visible = e.ring.visible = false; }
     }
