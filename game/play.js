@@ -162,7 +162,7 @@ const look = (px, py, pz, lx, ly, lz, o = {}) => { V.shot = { pos: V3(px, py, pz
 
 /* ---------- HUD ---------- */
 const HEART = '<svg viewBox="0 0 32 29"><path d="M16 28C4 19 1 14 1 9a8 8 0 0 1 15-4 8 8 0 0 1 15 4c0 5-3 10-15 19z"/></svg>';
-function hudHearts() { const n = maxHearts(); let h = ''; for (let i = 0; i < n; i++) h += `<i class="${i < Math.ceil(hero.hp) ? 'full' : ''}">${HEART}</i>`; $('hearts').innerHTML = h; $('hearts').setAttribute('aria-label', `${Math.ceil(hero.hp)} of ${n} hearts`); }
+function hudHearts() { if (G.shield != null) { const q = clamp(G.shield, 0, 1); $('hearts').innerHTML = `<div id="shield" class="${q < .3 ? 'hot' : ''}"><span>Shield</span><i><b style="width:${q * 100}%"></b></i></div>`; $('hearts').setAttribute('aria-label', `Shield ${Math.round(q * 100)} percent`); return; } const n = maxHearts(); let h = ''; for (let i = 0; i < n; i++) h += `<i class="${i < Math.ceil(hero.hp) ? 'full' : ''}">${HEART}</i>`; $('hearts').innerHTML = h; $('hearts').setAttribute('aria-label', `${Math.ceil(hero.hp)} of ${n} hearts`); }
 function bossBar(name, f) { $('boss').hidden = !name; if (name) { $('bn').textContent = name; G.boss = f; } else G.boss = null; }
 let lastLabel = '';
 function hud() {
@@ -176,7 +176,7 @@ function count(t) { $('count').textContent = t || ''; }
 /* ---------- running a chapter ---------- */
 const CH = [];
 function start(ch, st = 0) {
-  G.run++; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); $('hud').classList.remove('low'); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty', 'pic'); $('map').className = ''; SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
+  G.run++; waits = []; talk.hide(); G.lock = 0; wipe(); Object.assign(G, { foes: [], solids: [], acts: [], shots: [], marks: [], ticks: [], H: () => 0, block: null, ring: null, wall: null, slow: 0, pace: 1, rail: null, shield: null, noSword: false, dust: null, boss: null }); floats.forEach(f => f.e.remove()); floats.length = 0; quote.clear(); $('hud').classList.remove('low'); bossBar(null); meter(null); count(''); for (const b of [$('atk'), $('roll')]) { delete b.dataset.word; b.hidden = false; } $('roll').classList.remove('empty', 'pic'); $('map').className = ''; SOUND.engine(0, false); $('map').hidden = true; $('banner').className = ''; Object.assign(V, { yaw: 0, pitch: .62, dist: 11, fov: 50, up: 1.1, ahead: 1.5, shot: null, cut: true, floor: false }); cam.up.set(0, 1, 0);
   S.ch = ch; S.stage = st; S.best = Math.max(S.best, ch); if (G.mode !== 'title') save(); const c = CH[ch]; c.build(st); hudHearts(); $('goal').textContent = ''; $('chap').textContent = c.name; c.tick && G.ticks.push(c.tick); stepCam(.001);
   if (G.mode !== 'title') { G.mode = 'play'; screens(); const f = $('fade'); f.className = 'cut'; void f.offsetWidth; f.className = ''; c.script(st); }
 }

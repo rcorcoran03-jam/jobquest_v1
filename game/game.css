@@ -36,6 +36,7 @@ h1 small{display:block;font-size:.42em;letter-spacing:0;margin-top:.28em;color:v
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 5px rgba(0,0,0,.65)}#hud button{pointer-events:auto}
 #top{position:absolute;left:18px;top:14px;max-width:min(440px,calc(100vw - 130px))}
 #hearts{display:flex;gap:4px;flex-wrap:wrap}#hearts svg{display:block;width:27px;fill:rgba(20,14,26,.6);stroke:#fff3dc;stroke-width:2.4;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}#hearts .full svg{fill:#ff3f55}
+#shield{width:min(210px,46vw);color:#fff6e4;font-weight:800;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.6)}#shield i{display:block;height:15px;margin-top:4px;padding:3px;border-radius:8px;background:rgba(14,10,20,.72)}#shield b{display:block;height:100%;border-radius:5px;background:#48dcf0;transition:width .2s}#shield.hot b{background:#ff4a3d}
 #goal,#count{width:fit-content;background:rgba(7,18,31,.62);border-radius:8px;padding:3px 10px 4px;margin-left:-3px}#goal:empty,#count:empty{display:none}#goal{font-weight:700;font-size:19px;margin-top:8px}#goal.new{animation:goal .6s}@keyframes goal{0%{opacity:0;transform:translateX(-14px)}}
 #count{font-weight:700;color:#ffd977;margin-top:5px}
 #pause{background:rgba(7,18,31,.6);position:absolute;right:14px;top:14px}

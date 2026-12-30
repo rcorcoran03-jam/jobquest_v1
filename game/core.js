@@ -139,7 +139,11 @@ const SOUND = (() => {
   function tone(f, t, d, type, v, dest = out, to) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(dest); o.start(t); o.stop(t + d + .02); }
   function hiss(t, d, f, v, dest = out) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = 'bandpass'; b.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b).connect(g).connect(dest); s.start(t, Math.random()); s.stop(t + d); }
   const run = (ns, gap, type, v, d = .3) => t => ns.forEach((n, i) => tone(hz(n), t + i * gap, d, type, v));
-  const fx = {
+  let nomI = 0; const fx = {
+    // eaten: two wet gulps, then a bright rise; nom is one bite, a step up the scale each time
+    gulp: t => { tone(210, t, .16, 'sine', .5, out, 70); tone(170, t + .13, .2, 'sine', .5, out, 55); hiss(t, .18, 420, .3); [72, 76, 79, 84, 88].forEach((n, i) => tone(hz(n), t + .2 + i * .065, .42, 'triangle', .2)); hiss(t + .3, .5, 6000, .12); },
+    nom: t => { const n = [67, 69, 72, 74, 76, 79, 81, 84][nomI++ % 8]; tone(hz(n), t, .13, 'triangle', .17); tone(hz(n) / 2, t, .1, 'sine', .2, out, hz(n) / 4); },
+    zap: t => { tone(1500, t, .2, 'sawtooth', .1, out, 160); hiss(t, .16, 3800, .35); }, shield: t => { tone(620, t, .4, 'sine', .22, out, 310); tone(934, t, .3, 'sine', .1, out, 470); hiss(t, .12, 2400, .25); },
     blip: t => tone(hz(76), t, .07, 'triangle', .14), swing: t => hiss(t, .16, 1800, .5), hit: t => { tone(240, t, .14, 'square', .16, out, 90); hiss(t, .1, 900, .6); }, hurt: t => { tone(200, t, .35, 'sawtooth', .22, out, 60); },
     roll: t => hiss(t, .22, 700, .4), spin: t => { hiss(t, .45, 1300, .7); tone(300, t, .4, 'triangle', .2, out, 900); }, pop: run([72, 79], .05, 'triangle', .2, .2), howl: t => { tone(290, t, .9, 'sine', .22, out, 560); tone(560, t + .85, 1.1, 'sine', .22, out, 330); },
     relic: run([65, 69, 72, 76, 77, 81, 84, 89], .11, 'triangle', .24, .6), ring: run([79, 83, 86, 91], .08, 'sine', .26, .5), chip: run([83, 90], .05, 'square', .08, .18), heal: run([72, 76], .08, 'sine', .15, .3), door: t => { tone(60, t, 1.4, 'sawtooth', .25, out, 38); hiss(t, 1.3, 260, .8); },

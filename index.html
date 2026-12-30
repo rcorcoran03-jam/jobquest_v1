@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.29.0 (the worm dives)                     ║
+║  JOBQUEST — Starter Edition  ·  v1.29.1 (the worm swallows)                  ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,9 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_29_1 Game: the worm swallows what it hits. Harvesters dig AI chips,      ║
+║          hordes run in columns and fire bolts, dives last as long as the     ║
+║          button is held, and a shield bar stands in for hearts on this ride. ║
 ║  v1_29_0 Game: the worm dives. Hold to go under rock, let go to burst up     ║
 ║          through a spice harvester. Hordes and harvesters replace the towers,║
 ║          and hits in a row build a chain that adds speed and score.          ║
@@ -680,8 +683,8 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.29.0">
-<meta name="jq-base" content="59">
+<meta name="jq-version" content="1.29.1">
+<meta name="jq-base" content="60">
 <meta name="jq-date" content="2026-12-30">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest 2027 — Job Search OS</title>
@@ -1657,7 +1660,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.29.1';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -10433,7 +10436,7 @@ const GAME_MAP = [
   ['Dune: Desolate, Unanswered, Nobody Emails', '#5A3320', [
     ['kart', 'The speeder race', 'race', 'Three laps, six riders and one opening. Mind the cliff edge, the canyon jump and the sandstorm.', 'Desert Radio', 'Last call for the speeder race! No cover letter required.'],
     ['story', 'The desert camp', 'dune', 'Earn a desert name, pass the test of the box, and duel the internal candidate.', 'The Reverend Recruiter', 'The take-home assignment. It should only take two to three hours.'],
-    ['ride', 'Ride the worm', 'worm', 'Take the biggest thing in the desert north, up through the spice harvesters, to your last employer\u2019s gate.', 'The gate', 'Your badge does not open this gate!']]]
+    ['ride', 'Ride the worm', 'worm', 'Take the biggest thing in the desert north, swallowing chip harvesters as you go, to your last employer\u2019s gate.', 'The gate', 'Your badge does not open this gate!']]]
 ];
 function gameMapHtml() {
   const icon = k => `<svg viewBox="0 0 64 64" aria-hidden="true">${GAME_STYLES[k][2]}</svg>`;
