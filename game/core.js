@@ -108,7 +108,7 @@ const BRIEF = [
   [/^Dodge the stamps.*/, 'Take the green gaps'], [/^Down, for now.*/, 'Big jump at the bottom'], [/^Grab a skill.*/, 'Grab a skill, drive through'], [/^The ground is shaking.*/, 'Steer round the circle'], [/^Mind the rolling rocks.*/, 'Mind the rolling rocks'],
   [/^Run to the scanner.*/, 'Strike the scanner'], [/^(\w+) matched.*/, 'It moved. Find it'], [/^Last one\. Strike.*/, 'Knock the armor off'], [/^Hold Load, then.*/, 'Hold Load, tap Swing'], [/^Holding for more.*/, 'Do not over-prepare it'],
   [/^Collect your skills: (.*)$/, 'Skills $1'], [/^Find the rings: (.*)$/, 'Rings $1'], [/^The north gate is open.*/, 'Go through the north gate'], [/^Roll through the shockwave.*/, 'Roll, then strike its blade'],
-  [/^Cross to the camp.*/, 'Cross to the camp, stop often'], [/^Press and hold Endure.*/, 'Hold Endure'], [/^Plant the thumper.*/, 'Plant the thumper up north'],
+  [/^Head north to the camp.*/, 'Go north, boulder to boulder'], [/^Pick a tunnel.*/, 'Pick a tunnel'], [/^Catch the pack.*/, 'Catch the pack!'], [/^Press and hold Endure.*/, 'Hold Endure'], [/^Plant the thumper.*/, 'Plant the thumper up north'],
   [/^Slide to fly.*/, 'Slide to fly, tap Fins'], [/^Shoot them down.*/, 'Shoot them down'], [/^Catch what they drop.*/, 'Catch what they drop'], [/^Here comes the rest.*/, 'Here come the rest'],
   [/^Swallow the hordes.*/, 'Swallow the hordes'], [/^Hold Dive.*/, 'Hold Dive to go under'], [/^Dive, then let go.*/, 'Let go when the ring is green'], [/^Keep the chain going.*/, 'Keep the chain going'], [/^Missiles hit hardest.*/, 'Leave the red circle']];
 const LINE = {

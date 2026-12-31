@@ -37,7 +37,7 @@ function collide(o, r) { for (const s of G.solids) { const dx = o.x - s.x, dz = 
    Small things top up the section you are on (capped), and a win in the story brings back a whole one (regain). */
 const FULL = 5, toll = () => FULL / Math.max(2, TUNE.hearts + PERK.grit() + (S.relics.heart ? 1 : 0) + (S.stance === 2 ? 1 : 0));
 function makeHero(x, z, yaw = Math.PI) {
-  const m = person(S.ch >= 4 && S.stage >= 1 && S.stage < 5 ? desertSuit() : outfit()), old = hero; hero = { x, z, y: G.H(x, z), yaw, vx: 0, vz: 0, m, hp: FULL, safe: 0, swing: 0, side: 1, cool: 0, combo: 0, queue: false, roll: 0, rollCool: 0, charge: 0, spin: 0, still: 0, walk: null, dead: 0, pose: {}, hit: new Set(), sh: shade(.5), show: true };
+  const m = person(S.ch >= 4 && S.stage >= 1 ? desertSuit() : outfit()), old = hero; hero = { x, z, y: G.H(x, z), yaw, vx: 0, vz: 0, m, hp: FULL, safe: 0, swing: 0, side: 1, cool: 0, combo: 0, queue: false, roll: 0, rollCool: 0, charge: 0, spin: 0, still: 0, walk: null, dead: 0, pose: {}, hit: new Set(), sh: shade(.5), show: true };
   G.scene.add(m.root); hero.trail = ribbon(); hero.glow = halo('#ffe08a', 2.4, 0); G.scene.add(hero.glow); V.cut = true; void old;
 }
 /* the light a blade leaves behind it: the last few places its edge has been, joined up */
@@ -161,8 +161,11 @@ function stepCam(dt) {
   if (G.ring && !V.shot && G.ring(P3.x, P3.z) > 0) keepIn();
   const e = V.cut || (V.shot && V.shot.cut) ? 1 : ease(k, dt); if (V.shot) V.shot.cut = false; V.cut = false; camP.lerp(P3, e); camL.lerp(L3, e); cam.position.copy(camP); shake = Math.max(0, shake - dt * 1.4); if (shake && !STILL) { cam.position.x += (Math.random() - .5) * shake * .7; cam.position.y += (Math.random() - .5) * shake * .7; }
   cam.lookAt(camL); if (Math.abs(cam.fov - fov) > .05) { cam.fov = lerp(cam.fov, fov, e); cam.updateProjectionMatrix(); } if (dome) dome.position.copy(cam.position);
-  if (sun.castShadow) { sun.target.position.set(hero.x, hero.y, hero.z - 5); } else sun.target.position.set(0, 0, 0); sun.position.copy(sun.target.position).add(G.sunDir.clone().normalize().multiplyScalar(34));
+  if (sun.castShadow) { sun.target.position.set(hero.x, hero.y, hero.z - 5); } else sun.target.position.set(0, 0, 0); still(sun); sun.position.copy(sun.target.position).add(G.sunDir.clone().normalize().multiplyScalar(34));
 }
+// the light moves with the hero in whole shadow pixels, so the edges of shadows hold still
+const SX = V3(), SY = V3(), SZ = V3();
+function still(s) { if (!s.castShadow) return; const c = s.shadow.camera, px = (c.right - c.left) / s.shadow.mapSize.x, t = s.target.position; SZ.copy(G.sunDir).normalize(); SX.set(0, 1, 0).cross(SZ).normalize(); SY.crossVectors(SZ, SX); const a = t.dot(SX), b = t.dot(SY); t.addScaledVector(SX, Math.round(a / px) * px - a).addScaledVector(SY, Math.round(b / px) * px - b); }
 const look = (px, py, pz, lx, ly, lz, o = {}) => { V.shot = { pos: V3(px, py, pz), look: V3(lx, ly, lz), ...o }; }; const unlook = cut => { V.shot = null; if (cut) V.cut = true; };
 
 /* ---------- HUD ---------- */
@@ -224,7 +227,7 @@ function step(dt) {
 let sizeW = 0, sizeH = 0;
 function resize() { const w = $('view').clientWidth, h = $('view').clientHeight; if (!w || !h) return; sizeW = w; sizeH = h; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * quality); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 /* ---------- skipping: a scene plays out at once, unseen; a story chapter can be left for the next piece of action ---------- */
-const STORY = { '1.0': ['Skip to the maze', 2, 1], '2.0': ['Skip to the maze', 2, 1], '3.0': ['Skip to the flight', 3, 1], '4.0': ['Skip to the race', 4, 5], '4.6': ['Skip to the duel', 4, 2], '4.1': ['Skip to the duel', 4, 2] };
+const STORY = { '1.0': ['Skip to the tunnels', 1, 1], '2.0': ['Skip to the maze', 2, 1], '2.1': ['Skip to the carts', 2, 3], '3.0': ['Skip to the flight', 3, 1], '4.0': ['Skip to the race', 4, 5], '4.6': ['Skip to the duel', 4, 2], '4.1': ['Skip to the duel', 4, 2] };
 let skipping = false, sceneT = 0;
 const inScene = () => G.mode === 'play' && G.lock > 0 && !talk.choice && !hero.dead && $('atk').dataset.word !== 'Endure';
 async function skipScene() {
