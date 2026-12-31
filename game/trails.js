@@ -34,5 +34,27 @@ const TRAILS = (() => {
     const P = [], ix = [], [[a, b], [c, e]] = ALPS.CHUTE, L = Math.hypot(c - a, e - b), dx = (c - a) / L, dz = (e - b) / L; for (const [amp, f, ph, off] of [[1.7, .3, 0, .2], [1.1, .4, 2, -1.3], [1.4, .26, 4, 1.4]]) for (const s of [-.2, .2]) { const i0 = P.length / 3, n = 120; for (let i = 0; i <= n; i++) { const u = lerp(-3, L + 7, i / n), v = off + Math.sin(u * f + ph) * amp * smooth(-3, 6, u) + s; for (const k of [-.075, .075]) { const [x, z] = spot(a + dx * u - dz * (v + k), b + dz * u + dx * (v + k)); P.push(x, H(x, z) + .16, z); } if (i < n) { const q = i0 + i * 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(ix); return new T.Mesh(g, new T.MeshBasicMaterial({ color: '#8ea6da', side: T.DoubleSide, transparent: true, opacity: .75, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
   }
-  return { build(H) { const g = new T.Group(); g.add(board(H), warning(H), walls(H), tracks(H)); return g; } };
+  /* Up on the ridge, after Ryan's photo of Dec 31 2026: green padded posts with a rope along the windblown side, dry grass
+     standing out of the thin snow, and a black arrow that points off the left side to a run called Endurance. */
+  const TURN = Math.atan2(-ALPS.RIDGE[0], -ALPS.RIDGE[1]), up = ALPS.ridge;
+  function rope(H) {
+    const P = [], pts = []; for (let q = 28; q < 60; q += 5.2) { const [x, z] = up(q, -10.6 - 5.5 * smooth(44, 58, q)), y = H(x, z), t = Math.sin(q * 7) * .05; pts.push([x, y + 1.95, z]); P.push([cy(.15, .16, 1.7, x, y + .75, z, t, 0, t), '#1c5a47'], [cy(.045, .045, .75, x, y + 1.9, z, t, 0, t), '#c9ced6'], [bx(.17, .26, .05, x, y + 2.2, z), '#f4f7ff']); }
+    for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]]; P.push([strand([a, a.map((v, k) => (v + b[k]) / 2 - (k === 1 ? .38 : 0)), b], .028, .028, 10), '#c8452e']); } return solid(P);
+  }
+  function grass(H) {
+    const R = rng(41), tuft = join(Array.from({ length: 9 }, (_, i) => [cn(.028, .5 + R() * .3, (R() - .5) * .3, .24, (R() - .5) * .3, (R() - .5) * .9, 0, (R() - .5) * .9), i % 3 ? '#bfa06c' : '#97784a'])), l = [], st = [];
+    for (let i = 0; i < 90; i++) { const q = 25 + R() * 36, s = -3.7 - R() * 12, n = 2 + R() * 6; for (let k = 0; k < n; k++) { const [x, z] = up(q + (R() - .5) * 2.4, s + (R() - .5) * 1.5); l.push([x, H(x, z) - .04, z, R() * 6, .42 + R() * .42]); } if (i % 5 === 0) { const [x, z] = up(q, s - 1.5); st.push([x, H(x, z) - .1, z, R() * 6, .2 + R() * .3]); } }
+    const g = new T.Group(); g.add(many(tuft, TOON, l), many(rockGeo(4, '#5d5650', '#8d8378'), TOON, st)); return g;
+  }
+  function arrow(H) {
+    const g = new T.Group(), w = 4.6, h = 1.25, x0 = -w / 2, S1 = new T.Shape([[x0, 0], [x0 + 1.15, h * .82], [x0 + 1.15, h / 2], [w / 2, h / 2], [w / 2, -h / 2], [x0 + 1.15, -h / 2], [x0 + 1.15, -h * .82]].map(p => new T.Vector2(...p))), P = [[new T.ExtrudeGeometry(S1, { depth: .1, bevelEnabled: false }).translate(0, 3.35, -.1), '#14161b']];
+    for (const x of [-1.05, 1.95]) P.push([cy(.2, .21, 3.4, x, .8, -.22), '#1c5a47'], [cy(.07, .07, 1.6, x, 3.1, -.22), '#b9bec6'], [bl(.5, x, 0, -.2, 1.2, .4, 1.1), '#f4f7ff']); g.add(solid(P));
+    at(face(w - 1.2, h, paint(816, 300, (c, W, Hh) => { c.fillStyle = '#14161b'; c.fillRect(0, 0, W, Hh); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#f7f8fb'; c.font = '800 98px "Nunito Sans",sans-serif'; c.fillText('ENDURANCE', 292, 156, 560); c.fillRect(596, 34, 200, 232); c.fillStyle = '#101216'; for (const [q, t] of [[-1, 'E'], [1, 'X']]) { c.save(); c.translate(696 + q * 44, 106); c.rotate(Math.PI / 4); c.fillRect(-32, -32, 64, 64); c.restore(); c.fillStyle = '#fff'; c.font = '800 38px "Nunito Sans",sans-serif'; c.fillText(t, 696 + q * 44, 109); c.fillStyle = '#101216'; } c.font = '800 34px "Nunito Sans",sans-serif'; c.fillText('EXTREME', 696, 188); c.fillText('TERRAIN', 696, 226); })), .58, 3.35, .015, g);
+    const [x, z] = up(40, 10.8); g.position.set(x, H(x, z), z); g.rotation.y = TURN + .16; return g;
+  }
+  function drops(H) { // the lines people have already taken off the left side
+    const P = [], ix = []; for (const [q0, amp, f, ph] of [[44.5, 1.2, .3, 0], [47, 1.6, .24, 2]]) for (const s of [-.2, .2]) { const i0 = P.length / 3, n = 90; for (let i = 0; i <= n; i++) { const u = i / n * 46; for (const k of [-.075, .075]) { const [x, z] = up(q0 + Math.sin(u * f + ph) * amp * smooth(0, 9, u) - u * .12 + s + k, 5.5 + u); P.push(x, H(x, z) + .13, z); } if (i < n) { const q = i0 + i * 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(ix); return new T.Mesh(g, new T.MeshBasicMaterial({ color: '#8ea6da', side: T.DoubleSide, transparent: true, opacity: .75, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+  }
+  return { build(H) { const g = new T.Group(); g.add(board(H), warning(H), walls(H), tracks(H), rope(H), grass(H), arrow(H), drops(H)); return g; } };
 })();
