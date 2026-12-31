@@ -29,9 +29,9 @@ const OFFICE = (() => {
     GRID.forEach(([n, ...v], i) => { const y = 74 + i * 92; text(c, n, m + 34, y, sans(700, 34), '#20242c'); v.forEach((q, j) => { const x = m + 312, L = w - x - 44, yy = y - 31 + j * 22; c.fillStyle = '#e8ecf1'; c.fillRect(x, yy, L, 16); c.fillStyle = TOOLS[j][2]; c.fillRect(x, yy, L * q / 5, 16); }); });
     text(c, 'Rule of thumb. Check again next month.', w - 44, h - 34, sans(600, 25), '#8a93a0', 'right');
   }
-  function painting(c, w, h) { // the mountain at dusk, with the Kernel Lab sign across it
+  function painting(c, w, h) { // the mountain at dusk
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1f2f3a'); g.addColorStop(.55, '#7a3a4a'); g.addColorStop(1, '#d8a94a'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    for (const [col, y, k, s] of [['#4a3550', .62, .2, 1], ['#2f3f36', .76, .14, 2.3], ['#1c2821', .9, .07, 4]]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 8) c.lineTo(x, h * (y - k * Math.abs(Math.sin(x / w * 5 * s + s)) - .02 * Math.sin(x / 13))); c.lineTo(w, h); c.fill(); } c.fillStyle = 'rgba(20,28,24,.5)'; c.fillRect(0, h * .17, w, h * .56); lay(c, 'lab', w * .1, h * .2, w * .8, h * .5);
+    for (const [col, y, k, s] of [['#4a3550', .62, .2, 1], ['#2f3f36', .76, .14, 2.3], ['#1c2821', .9, .07, 4]]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 8) c.lineTo(x, h * (y - k * Math.abs(Math.sin(x / w * 5 * s + s)) - .02 * Math.sin(x / 13))); c.lineTo(w, h); c.fill(); }
   }
 
   function chair(x, z, yaw, col = C.green) { const g = new T.Group(); g.add(solid([[bx(.9, .14, .9, 0, .62, 0), col], [bx(.9, 1, .14, 0, 1.2, -.42), col], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [cy(.05, .05, .6, a * .36, .3, b * .36), '#2a211c'])])); g.position.set(x, 0, z); g.rotation.y = yaw; return g; }
