@@ -87,7 +87,7 @@ CH[3] = (() => {
     const fly = (s, P, L, fov) => { const a = new T.CatmullRomCurve3(P, false, 'centripetal'), b = new T.CatmullRomCurve3(L, false, 'centripetal'); return tween(s, q => { const e = STILL ? 1 : q * q * (3 - 2 * q) * .6 + q * .4, p = a.getPoint(e), l = b.getPoint(e); look(p.x, p.y, p.z, l.x, l.y, l.z, { cut: true, exact: 1, fov: fov + (up ? 12 : 0) }); }); };
     hero.show = false; wayIn.visible = true; for (const g of traffic) g.visible = false; banner('Chapter four', 'The AI mountaintop');
     await fly(4.2, [V3(14, 62, 138), V3(34, 40, 112), V3(48, 20, 86)], [up ? V3(-98, 0, -60) : V3(0, 8, -60), up ? V3(-24, 5, -58) : V3(-2, 9, -50), up ? V3(34, 9, -50) : V3(0, 9, -30)], 44);
-    await fly(5.4, [on(114, 0, 6), on(97, 0, 7), on(82, 0, 8), on(62, 0, 10), on(38, 0, 8)], [on(66, up ? 2.6 : 0, 9), on(60, up ? 2 : 0, 10), on(50, 0, 10), on(28, 0, 7), V3(3, 3, -10)], up ? 64 : 52); wayIn.visible = false; for (const g of traffic) g.visible = true;
+    await fly(7, [on(114, 0, 6), on(102, 6, 10), on(93, 8, 10.5), on(82, 7, 9.5), on(64, 1, 9.5), on(48, 0, 10), on(38, 0, 8)], [on(66, up ? 2.6 : 0, 9), on(77, -7.5, up ? 1 : 0), on(76, up ? -7.5 : -8, up ? 1 : -.5), on(66, -4, 4), on(50, up ? 2 : 0, 10), on(30, 0, 8), V3(3, 3, -10)], up ? 64 : 52); wayIn.visible = false; for (const g of traffic) g.visible = true;
     await fly(4.6, [V3(4.3 + w, y0 + 1.1, 21.6), V3(4.2 + w, y0 + 1.9, 21.6), V3(3.6, y0 + 4.6, 23), V3(3, y0 + 7.4, 24.5)], [V3(5.2, y0 + 1.9, 0), V3(4.8, y0 + 2.2, 0), V3(5, y0 + 3.2, -10), V3(6, y0 + 4, -20)], 48); hero.show = true;
   }
   function gain(x, z, y = 1.4) { got++; S.chips++; SOUND.play('chip'); spray(x, G.H(x, z) + y, z, ['#48f0ff', '#fff'], 22, 4); tally(); if (got === OUT) openCircle(); }
