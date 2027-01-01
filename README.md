@@ -87,8 +87,8 @@ Your app is now live at `https://your-project.pages.dev`. Open it.
 On first open, JobQuest shows a **setup wizard**. Everything the AI uses is built from these fields, so it's worth a few minutes:
 
 - **Basics** — name, target titles, focus areas, target comp, location, work mode. The "Not relocation" field lists places the analyzer should never count as a move (e.g. your metro and its suburbs).
-- **Background** — a few sentences on your experience, your specialties, and education.
-- **Fit criteria** — what makes a role a strong fit, what's a red flag, and your honest gaps. The analyzer frames gaps fairly rather than as dealbreakers.
+- **Background** — a few sentences on your experience, your specialties, education, and certifications (mark each earned, in progress or planned).
+- **Fit criteria** — what makes a role a strong fit, what's a red flag, your honest gaps, and any wider search: other roles you would take outside your main focus. The analyzer frames gaps fairly rather than as dealbreakers.
 
 **Shortcut:** paste your résumé and hit **✨ Draft from résumé** — Claude fills the fields in for you to review and edit. (This needs your deployment live, since it runs through your proxy.)
 
