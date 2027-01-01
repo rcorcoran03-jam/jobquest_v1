@@ -36,6 +36,7 @@ This guide takes about 20 minutes end to end. You'll need free accounts at **Git
 ```
 index.html              ← the entire app (one file)
 functions/api/claude.js ← the proxy that talks to the Anthropic API
+functions/api/notion.js ← optional: reads and updates one Notion table of roles
 README.md               ← this guide
 ```
 
@@ -107,6 +108,37 @@ After saving your profile, JobQuest offers GitHub Gist backup so your data survi
 To open JobQuest on another device: visit your URL, go to the Sync tab, and enter the same token + Gist ID. Your data loads right in.
 
 > The token and Gist ID are stored in that browser only and are sent only to `api.github.com`. Your data always saves locally first, so a sync hiccup can never lose it.
+
+---
+
+## Step 6 — Keep your roles in Notion (optional)
+
+With this on, one Notion table holds your roles and their statuses. JobQuest shows that table and saves your changes straight to it. Fit scores, job descriptions, history and contacts stay in JobQuest. To see it first, open your site with `?notion=sample` on the end in a browser with no JobQuest data.
+
+**The table** needs these columns, spelled exactly:
+
+| Type | Columns |
+|---|---|
+| Title | `Role` |
+| Text | `Company`, `Reported compensation`, `Location / restrictions`, `Contact`, `Next action`, `Notes`, `Date added` |
+| URL | `Posting URL` |
+| Date | `Applied date`, `Follow-up date` |
+| Select | `Application status`: New, To review, Reviewing, Applied, Interview, Offer, Passed, Closed, Unreported |
+| Multi-select | `Source` |
+
+**Setup, once:**
+
+1. In Notion, open [app.notion.com/developers/connections](https://app.notion.com/developers/connections) and press **New connection**. Name it JobQuest, choose **API token**, and create it.
+2. On its **Configuration** tab, allow it to read, update and insert content, with no user information. Copy the **API token**. On **Content access**, press **Edit access** and pick only the page that holds your table.
+3. In JobQuest, open **Sync → Notion tracker** and press **Make a key**. Leave that tab open.
+4. In Cloudflare, open your Pages project, then **Settings → Variables and Secrets → Add**, and add these for Production:
+   - `NOTION_TOKEN`: the API token from step 2. Press **Encrypt**.
+   - `JOBQUEST_ACCESS_KEY`: the key from step 3. Press **Encrypt**.
+   - `NOTION_ROLES_SOURCE`: the table's data source ID. In Notion, open the table's settings, then **Manage data sources → ••• → Copy data source ID**.
+5. In Cloudflare, open **Deployments** and retry the latest one, so it picks up the new values.
+6. Back in JobQuest, press **Connect**. It keeps a copy of your current list first.
+
+> Your site is public, so `/api/notion` answers only requests that carry your access key, and refuses everything until all three values are set. Never put the token or the key in the repo. JobQuest cannot delete anything in Notion.
 
 ---
 

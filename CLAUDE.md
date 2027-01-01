@@ -15,6 +15,7 @@ Repo layout:
 ```
 index.html              ← the entire app — the ONLY file you edit for features
 functions/api/claude.js ← server-side proxy; Cloudflare turns this into the /api/claude endpoint
+functions/api/notion.js ← optional Notion tracker; /api/notion, locked by JOBQUEST_ACCESS_KEY
 game/                   ← JobQuest - The Game, a separate three.js page served at /game/
 splash/                 ← pictures for the welcome (splash) screen
 README.md               ← public setup guide (Starter Edition framing)
@@ -40,6 +41,7 @@ This repo has full commit history back to the project's start. Use it as the ver
 - **Cloudflare Pages Function path.** `functions/api/claude.js` must be at that exact path in the repo. Cloudflare maps it to `/api/claude` automatically.
 - **Single file.** All HTML, CSS, and JS live in `index.html`. No bundler, no build step, no external JS imports except the XLSX library loaded from cdnjs.
 - **localStorage for state.** User profile is stored as `USER_PROFILE` in localStorage. Applications, contacts, and tasks have their own keys. GitHub Gist is the optional cloud backup layer (Sync tab).
+- **Notion tracker (optional).** When a key is saved on the device (`notionOn()`), Notion holds the list of roles and their statuses, and `state.apps` holds only what Notion has no place for, joined by `notionId`. Change a status through `ntSet()`, never by editing `state.apps`. Keep `/api/notion` failing closed when any of its variables is missing, and never put a Notion ID, token or person's name in this public repo.
 - **Model.** Check the current `CLAUDE_MODEL` constant before assuming a value — don't hardcode a model name from memory. Don't change it without checking the proxy's allowed model list.
 
 ---

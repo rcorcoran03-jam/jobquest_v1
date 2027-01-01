@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.49.0 (the ridge from a photo, Endurance)  ║
+║  JOBQUEST — Starter Edition  ·  v1.51.0 (one list of roles, kept in Notion)  ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,12 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_51_0 Optional Notion tracker. Notion holds the one list of roles and     ║
+║          their statuses; the Applications tab reads and edits it through     ║
+║          /api/notion, which answers only to an access key. New finds and     ║
+║          Active are its first two tabs. Cards here keep scores, job text     ║
+║          and history, joined by notionId, and show under Old list. With no   ║
+║          key saved nothing changes. ?notion=sample shows it on tour data.    ║
 ║  v1_49_0 Game: the ridge up to Kernel Lab after one of Ryan's photos, with a ║
 ║          groomed track, a rope on green padded posts, dry grass where the    ║
 ║          wind has been, and a black double diamond arrow to Endurance.       ║
@@ -768,9 +774,9 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.49.0">
-<meta name="jq-base" content="83">
-<meta name="jq-date" content="2026-12-31">
+<meta name="jq-version" content="1.51.0">
+<meta name="jq-base" content="85">
+<meta name="jq-date" content="2027-01-01">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest 2027 — Job Search OS</title>
 
@@ -1745,7 +1751,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.49.0';
+const APP_VERSION = '1.51.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -2515,6 +2521,8 @@ function bdVisible() {
 function bdAlreadyTracked(j) {
   const url = (j.url || '').split('?')[0].toLowerCase();
   const key = `${(j.company||'').toLowerCase()}|${(j.role||'').toLowerCase()}`;
+  if (notionOn() && nt.roles.some(r => (url && (r.url || '').split('?')[0].toLowerCase() === url) ||
+    `${(r.company||'').toLowerCase()}|${(r.role||'').toLowerCase()}` === key)) return true;
   return (state.apps || []).some(a =>
     (url && (a.jobUrl || '').split('?')[0].toLowerCase() === url) ||
     `${(a.company||'').toLowerCase()}|${(a.role||'').toLowerCase()}` === key
@@ -2690,8 +2698,10 @@ function bdDeletePreset(id) {
 function bdSaveJob(id) {
   const j = (state.bdJobs || []).find(x => x.id === id);
   if (!j) return;
-  state.apps.push(boardJobToApp(j));
+  const app = boardJobToApp(j);
+  state.apps.push(app);
   save();
+  ntSendCard(app);
   state.bdJobs = state.bdJobs.filter(x => x.id !== id);
   if (state.bdPreview === id) state.bdPreview = null;
   showToast(`${j.company} · ${j.role} → tracker ✓`);
@@ -3141,6 +3151,14 @@ function renderHQHero() {
     return days > 60;
   }).length;
 
+  // With Notion connected the counts come from the same list the tracker shows.
+  const onNotion = notionOn(), nc = onNotion ? ntCounts() : null;
+  if (onNotion) {
+    activeApps   = nc.active;
+    appliedCount = nt.roles.filter(r => r.status === 'Applied').length;
+    interviewCt  = nt.roles.filter(r => r.status === 'Interview').length;
+  }
+
   // v19: Guest mode — override KPIs with real pipeline numbers for an accurate impression
   if (isGuest()) {
     activeApps    = 44;
@@ -3222,6 +3240,15 @@ function renderHQHero() {
       <!-- KPI strip -->
       <div class="kpi-strip" style="background:rgba(8,18,30,0.85);border-top:1px solid rgba(91,160,210,0.12);display:grid;border-bottom:1px solid rgba(91,160,210,0.10)">
         ${[
+          ...(onNotion ? [
+          {label:'New finds',   val:nc.new,         grp:'app', onclick:"ntOpenTab('new')"},
+          {label:'Active',      val:activeApps,     grp:'app', onclick:"ntOpenTab('active')"},
+          {label:'Applied',     val:appliedCount,   grp:'app', onclick:"ntOpenTab('active')"},
+          {label:'Interviews',  val:interviewCt,    grp:'app', onclick:"ntOpenTab('active')"},
+          {label:'To review',   val:nc.review,      grp:'app', onclick:"ntOpenTab('review')"},
+          {label:'Closed',      val:nc.closed,      grp:'app', onclick:"ntOpenTab('closed')"},
+          {label:'Old list',    val:totalApps,      grp:'app', onclick:"ntOpenTab('old','all')"},
+          ] : [
           {label:'Response %',  val:responseRate+'%',grp:'app', onclick:"showTab('tracker')"},
           {label:'Active',      val:activeApps,     grp:'app', onclick:"showTab('tracker')"},
           {label:'Applied',          val:appliedCount,   grp:'app', onclick:"showTab('tracker')"},
@@ -3229,6 +3256,7 @@ function renderHQHero() {
           {label:'Interviews',  val:interviewCt,    grp:'app', onclick:"state.appFilter='interviewing';showTab('tracker')"},
           {label:'High Pri',    val:highPriCt,      grp:'app', onclick:"state.appFilter='priority';showTab('tracker')"},
           {label:'Ghosted',     val:ghostedCount,   grp:'app', onclick:"state.appFilter='archived';showTab('tracker')"},
+          ]),
           {label:'Network',     val:totalContacts,  grp:'net', onclick:"showTab('network')"},
           {label:'Warm',        val:warmContacts,   grp:'net', onclick:"state.netFilter={view:'warm',source:'',sort:'smart'};showTab('network')"},
           {label:'Nudge',       val:nudgeContacts,  grp:'net', onclick:"state.netFilter={view:'nudge',source:'',sort:'smart'};showTab('network')"},
@@ -4166,6 +4194,8 @@ function readAppForm(prefix) {
 
 function renderTracker(el) {
   const HIDDEN_STAGES = ['Rejected','Ghosted'];
+  // With Notion connected, this renderer draws only the Old list tab, read-only.
+  const oldList = notionOn();
 
 
   // High priority: apps flagged with priority==='High' — cap at 10
@@ -4202,7 +4232,7 @@ function renderTracker(el) {
   // The High-priority view shows every High app in the main list, so the
   // pinned strip steps aside rather than hiding them or listing them twice.
   // Select mode also lists them inline so every card in the view is selectable.
-  if(state.appFilter!=='archived' && state.appFilter!=='priority' && !state.appSelectMode) list = list.filter(a=>!topIds.has(a.id));
+  if(!oldList && state.appFilter!=='archived' && state.appFilter!=='priority' && !state.appSelectMode) list = list.filter(a=>!topIds.has(a.id));
   window._trackerViewIds = list.map(a=>a.id);
   if(isGuest()) list = list.slice(0,5);
 
@@ -4212,7 +4242,7 @@ function renderTracker(el) {
   const archivedCount= state.apps.filter(a=>HIDDEN_STAGES.includes(a.stage)).length;
 
   // ── Top priority strip — same card format as main tracker cards ────────────
-  const priorityStrip = (topPriority.length && state.appFilter!=='priority' && !state.appSelectMode) ? `
+  const priorityStrip = (!oldList && topPriority.length && state.appFilter!=='priority' && !state.appSelectMode) ? `
     <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--navy-border)">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
         <div style="font-size:10px;color:var(--amber);letter-spacing:.09em;text-transform:uppercase;font-weight:600">⭐ High Priority (${topPriority.length}/10)${highOverflow ? ` · ${highOverflow} more waiting` : ''}</div>
@@ -4385,6 +4415,9 @@ function renderTracker(el) {
         <div class="app-card-actions" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">
           ${isGuest()
             ? `<button onclick="toggleExpand(${app.id})" style="font-size:11px;color:var(--sky-blue);border-color:var(--sky-blue-mid);background:var(--sky-blue-pale)">${isExpanded?'▴ Details':'▾ Details'}</button>`
+            : oldList ? `${ntOldActions(app)}
+            <button onclick="openProfilePanel(${app.id})" style="font-size:11px;color:var(--gold);border-color:var(--gold-border);background:var(--gold-pale);font-weight:600">✦ Profile</button>
+            <button onclick="toggleExpand(${app.id})" style="font-size:11px;color:var(--sky-blue);border-color:var(--sky-blue-mid);background:var(--sky-blue-pale)">${isExpanded?'▴ Details':'▾ Details'}</button>`
             : `${sel(`stg-${app.id}`,STAGES,app.stage,`Stage for ${app.company}${app.role?', '+app.role:''}`)}
             <button onclick="setAppStage(${app.id},document.getElementById('stg-${app.id}').value)" style="font-size:11px">Save</button>
             <button onclick="toggleHighPriority(${app.id})" style="font-size:11px;${isHigh?'color:var(--amber);border-color:var(--amber-dim);background:var(--amber-bg)':'color:var(--faint)'}" title="${isHigh?'Unpin':'Pin priority'}">⭐</button>
@@ -4488,15 +4521,21 @@ function renderTracker(el) {
     </div>
   </div>`;
 
-  el.innerHTML = appSecHead + miniTimerWidget() + dashAndJD + `
+  if (oldList && state.notionView !== 'old') {
+    el.innerHTML = appSecHead + miniTimerWidget() + ntTracker();
+    updateMiniTimer();
+    return;
+  }
+
+  el.innerHTML = appSecHead + miniTimerWidget() + (oldList ? ntTabs() + ntOldNote() : dashAndJD) + `
     ${priorityStrip}
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap">
       <div class="stage-filters" style="margin-bottom:0;flex:1;min-width:0">${unifiedBtns}</div>
-      ${isGuest() ? '' : `<button class="amber" onclick="state.appShowAdd=!state.appShowAdd;render('tracker')" style="flex-shrink:0;align-self:flex-start">+ Add</button>`}
+      ${isGuest() || oldList ? '' : `<button class="amber" onclick="state.appShowAdd=!state.appShowAdd;render('tracker')" style="flex-shrink:0;align-self:flex-start">+ Add</button>`}
     </div>
     <div style="display:flex;gap:6px;margin-bottom:${state.appSelectMode?'8':'14'}px;align-items:center;flex-wrap:wrap">
       <span style="font-size:11px;color:var(--faint)">Sort:</span>${sortBtns}
-      ${isGuest() ? '' : (() => {
+      ${isGuest() || oldList ? '' : (() => {
         const n = staleApps().length;
         return `<span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--faint);margin-left:6px">
           <button class="tag" onclick="sweepStaleApps()" ${n?'':'disabled'} title="Move applications with no activity in ${getStaleDays()}+ days to Ghosted" style="font-size:10px">🧹 Sweep stale${n?` (${n})`:''}</button>
@@ -4504,7 +4543,7 @@ function renderTracker(el) {
           <span>d</span>
         </span>`;
       })()}
-      ${isGuest() ? '' : `<button class="tag ${state.appSelectMode?'on':''}" onclick="toggleAppSelectMode()" style="font-size:10px;margin-left:auto">${state.appSelectMode?'✓ Done selecting':'☐ Select'}</button>`}
+      ${isGuest() || oldList ? '' : `<button class="tag ${state.appSelectMode?'on':''}" onclick="toggleAppSelectMode()" style="font-size:10px;margin-left:auto">${state.appSelectMode?'✓ Done selecting':'☐ Select'}</button>`}
     </div>
     ${state.appSelectMode ? (() => {
       const n = selectedAppIds().length, inView = (window._trackerViewIds||[]).length;
@@ -9631,6 +9670,8 @@ function renderSync(el) {
       </p>
     </div>
 
+    ${renderNotionSync()}
+
     ${renderBoardSlugs()}
 
     ${renderBoardSettings()}
@@ -10313,6 +10354,611 @@ function disconnectCloud() {
   location.reload();
 }
 
+// ── NOTION TRACKER (v1_51_0) ─────────────────────────────────────────────────
+// Optional. When it is connected, Notion holds the one list of roles and their
+// statuses, and the Applications tab shows and edits that list through
+// /api/notion. Nothing here runs, and nothing on screen changes, until a key is
+// saved on this device.
+//
+// state.apps stays. It is where the things Notion has no place for live: fit
+// scores, job description text, the activity log behind the weekly update, and
+// every old card. A role and its card are joined by card.notionId. The rules:
+//   · a card is never deleted here, and a whole copy is kept before the first join
+//   · card.notionStatus is the Notion status the card last agreed with. A status
+//     that has moved on since is a change made in Notion, so the card follows it
+//   · a card and a role that already disagreed when they were first joined are
+//     left alone and listed for the owner to settle
+const NOTION_URL        = '/api/notion';
+const NOTION_KEY        = 'jq_notion_key';      // device-only, like gh_token
+const NOTION_CACHE      = 'jq_notion_cache';    // last list read, for a fast or offline start
+const NOTION_BEFORE     = 'jq_before_notion';   // the cards as they were before the first join
+const NOTION_BEFORE_FILE = 'jobquest-before-notion.json';
+const NOTION_FRESH_MS   = 60000;
+
+const NOTION_ACTIVE = ['Reviewing','Interview','Offer','Applied'];   // also the order shown
+const NOTION_DONE   = ['Passed','Closed'];
+const NOTION_STATUSES = ['New','To review','Reviewing','Applied','Interview','Offer','Passed','Closed','Unreported'];
+const NOTION_COL = {New:'amber','To review':'blue',Unreported:'blue',Reviewing:'purple',Applied:'blue',Interview:'green',Offer:'green',Passed:'red',Closed:'red'};
+// Card stages that say the same thing as a Notion status; the first is what a
+// card is set to when it has to follow. Saved counts as agreeing with Passed and
+// Closed: a role that was never applied to is not a rejection, and calling it
+// one would count it as a setback in the weekly update.
+const NOTION_STAGES = {
+  New:['Saved'], 'To review':['Saved','Coffee / Networking'], Reviewing:['Saved','Coffee / Networking'],
+  Unreported:['Saved','Applied'], Applied:['Applied'], Interview:['Interview','Phone Screen','Final Round'],
+  Offer:['Offer'], Passed:['Ghosted','Rejected','Saved','Coffee / Networking'], Closed:['Rejected','Ghosted','Saved','Coffee / Networking'],
+};
+const STAGE_TO_NOTION = {Saved:'Reviewing','Coffee / Networking':'Reviewing',Applied:'Applied','Phone Screen':'Interview',Interview:'Interview','Final Round':'Interview',Offer:'Offer',Rejected:'Closed',Ghosted:'Closed'};
+
+const nt = { roles:[], readAt:'', complete:true, error:'', loading:false, writes:0, busy:{}, open:{}, editing:null, adding:false, sample:false, ready:false };
+
+const notionKey = () => localStorage.getItem(NOTION_KEY) || '';
+// The live tour never talks to a real tracker, even on a connected device.
+function notionOn() { return nt.sample || (!!notionKey() && !isDemo()); }
+const ntAgrees = (stage, status) => (NOTION_STAGES[status] || []).includes(stage);
+const ntRole = id => nt.roles.find(r => r.id === id);
+const ntCard = id => (state.apps || []).find(a => a.notionId === id);
+const ntLink = u => /^https?:\/\//i.test(u || '') ? u : '';
+
+async function notionApi(method, body, key = notionKey()) {
+  if (nt.sample) return notionSampleApi(method, body);
+  let r;
+  try {
+    r = await fetch(NOTION_URL, {
+      method, cache: 'no-store',
+      headers: {'x-jobquest-key': key, ...(body ? {'content-type':'application/json'} : {})},
+      ...(body ? {body: JSON.stringify(body)} : {}),
+    });
+  } catch {
+    throw Object.assign(new Error(method === 'GET'
+      ? 'Could not reach Notion. Check your connection.'
+      : 'Could not confirm that saved. Refresh to check before trying again.'), {code:'offline'});
+  }
+  const data = await r.json().catch(() => null);
+  if (!r.ok || !data) throw Object.assign(new Error((data && data.message) || `The Notion connection is not available here (${r.status}).`), {code: data && data.error, role: data && data.role});
+  return data;
+}
+
+// IDs go into onclick handlers, so only plain ones get in.
+const ntClean = list => (Array.isArray(list) ? list : []).filter(r => r && /^[\w-]+$/.test(r.id || ''));
+
+function ntKeep() {
+  if (nt.sample) return;
+  try { localStorage.setItem(NOTION_CACHE, JSON.stringify({roles: nt.roles, readAt: nt.readAt, complete: nt.complete})); } catch {}
+}
+
+// Runs once the cards are loaded, so joining never works from an empty list.
+function notionStart() {
+  nt.ready = true;
+  if (!notionOn()) return;
+  if (!nt.sample) {
+    try {
+      const c = JSON.parse(localStorage.getItem(NOTION_CACHE) || 'null');
+      if (c) { nt.roles = ntClean(c.roles); nt.readAt = c.readAt || ''; nt.complete = c.complete !== false; }
+    } catch {}
+  }
+  notionRefresh({reload: false});   // initApp has just loaded the cards
+}
+
+async function notionRefresh({reload = true} = {}) {
+  if (!notionOn() || !nt.ready || nt.loading) return;
+  nt.loading = true; ntPaint();
+  try {
+    // Joining can save cards without anyone pressing anything. A tab left open
+    // for a day would then push its old copy over newer work from another
+    // device, so take the newer copy first.
+    if (reload && state.ghToken && state.ghGistId && !cloudDirty && !isDemo()) {
+      await loadFromCloud();
+      state.apps = (state.apps || []).filter(a => a && typeof a === 'object');
+      state.contacts = (state.contacts || []).filter(c => c && typeof c === 'object');
+    }
+    let data, before;
+    // A list that was being read while a change was saved may predate it.
+    do { before = nt.writes; data = await notionApi('GET'); } while (before !== nt.writes);
+    nt.roles = ntClean(data.roles); nt.readAt = data.readAt; nt.complete = data.complete !== false; nt.error = '';
+    ntKeep();
+    ntJoin(nt.roles);
+  } catch (e) { nt.error = e.message; }
+  nt.loading = false; ntPaint(true);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Date.now() - Date.parse(nt.readAt || 0) > NOTION_FRESH_MS) notionRefresh();
+});
+
+// Redraws only where the list is on screen, and never under an open form.
+function ntPaint(all) {
+  const typing = nt.editing || nt.adding || state.appEditing || document.getElementById('tracker-jd-quick')?.value;
+  if (state.tab === 'tracker' && !typing) render('tracker');
+  else if (all && state.tab === 'board' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) {
+    const jd = document.getElementById('board-jd-quick')?.value;
+    render('board');
+    if (jd) document.getElementById('board-jd-quick').value = jd;
+  }
+}
+
+// ── joining roles to cards ───────────────────────────────────────────────────
+
+// Tracking tags differ between two copies of the same link. Everything else in
+// the query stays, because on some boards it is the only thing naming the job.
+function ntUrl(u) {
+  if (!ntLink(u)) return '';
+  try {
+    const x = new URL(u);
+    [...x.searchParams.keys()].forEach(k => { if (/^(utm_.*|gh_src|lever-source|source|src|ref|refid|trk)$/i.test(k)) x.searchParams.delete(k); });
+    const q = x.searchParams.toString();
+    return normUrl(x.origin + x.pathname).replace(/\/+$/,'') + (q ? '?' + q.toLowerCase() : '');
+  } catch { return ''; }
+}
+const ntReq   = s => { const m = /\(\s*([A-Z]{0,4}-?\d[\d-]{3,})\s*\)/i.exec(s || ''); return m ? m[1].toLowerCase() : ''; };
+const ntTitle = s => normText(String(s || '').replace(/\(\s*[A-Z]{0,4}-?\d[\d-]{3,}\s*\)/ig, ' '));
+
+function ntFindCard(role) {
+  const free = (state.apps || []).filter(a => !a.notionId);
+  const url = ntUrl(role.url), req = ntReq(role.role);
+  const links = a => [a.jobUrl, a.jobLink, a.source].map(ntUrl).filter(Boolean);
+  const best = list => list.sort((a,b) => (ntAgrees(b.stage, role.status) - ntAgrees(a.stage, role.status))
+                                       || String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')))[0];
+  let hit = url && best(free.filter(a => links(a).includes(url)));
+  if (hit) return hit;
+  const cardReq = a => String(a.reqNum || '').trim().toLowerCase() || ntReq(a.role);
+  const sameCo = free.filter(a => normText(a.company) === normText(role.company));
+  hit = req && best(sameCo.filter(a => cardReq(a) === req));
+  if (hit) return hit;
+  return best(sameCo.filter(a => {
+    if (!ntTitle(a.role) || ntTitle(a.role) !== ntTitle(role.role)) return false;
+    if (req && cardReq(a) && cardReq(a) !== '—' && cardReq(a) !== req) return false;
+    // Same title, different posting, different status: probably another opening.
+    return !(url && links(a).length && !ntAgrees(a.stage, role.status));
+  }));
+}
+
+function ntNewCard(role) {
+  const today = localISODate();
+  const stage = (NOTION_STAGES[role.status] || ['Saved'])[0];
+  const log = [{date: today, note: 'Added from Notion'}];
+  // The weekly update reads stage moves out of this log.
+  if (stage !== 'Saved') log.push({date: role.appliedOn && role.status === 'Applied' ? role.appliedOn : today, note: `Stage → ${stage}`});
+  return {
+    id: nextAppId(), company: role.company, role: role.role, reqNum: ntReq(role.role), salary: role.pay, location: role.location,
+    jobUrl: ntLink(role.url), stage, priority: 'Normal', date: role.appliedOn || '', savedAt: String(role.createdAt || '').slice(0,10) || today,
+    actLog: log, updatedAt: new Date().toISOString(), notionId: role.id, notionStatus: role.status,
+  };
+}
+
+function ntFollow(card, role) {
+  const now = new Date().toISOString(), today = localISODate();
+  const out = {...card, notionStatus: role.status};
+  if (!ntAgrees(card.stage, role.status)) {
+    out.stage = NOTION_STAGES[role.status][0];
+    out.actLog = [...(card.actLog || []), {date: today, note: `Stage → ${out.stage}`}];
+    out.updatedAt = now;
+    if (out.stage === 'Applied' && !wkDateOnly(card.date) && role.appliedOn) out.date = role.appliedOn;
+  } else if (NOTION_DONE.includes(role.status) && !NOTION_DONE.includes(card.notionStatus)) {
+    out.actLog = [...(card.actLog || []), {date: today, note: `${role.status} in Notion`}];
+    out.updatedAt = now;
+  }
+  return out;
+}
+
+// make:true creates a card even for a role nobody has acted on yet.
+function ntJoin(roles, {make = false} = {}) {
+  if (!state.dataLoaded) return;
+  const edits = new Map(), fresh = [];
+  const putBack = state.apps;
+  roles.forEach(role => {
+    if (!NOTION_STAGES[role.status]) return;
+    let card = ntCard(role.id);
+    if (card) {
+      if (card.notionStatus !== role.status) edits.set(card.id, ntFollow(card, role));
+    } else if ((card = ntFindCard(role))) {
+      edits.set(card.id, {...card, notionId: role.id, notionStatus: role.status});
+    } else if (make || NOTION_ACTIVE.includes(role.status)) {
+      fresh.push(ntNewCard(role));
+    } else return;
+    // Apply as we go, so two roles cannot claim the same card.
+    if (card && edits.has(card.id)) state.apps = state.apps.map(a => a.id === card.id ? edits.get(a.id) : a);
+  });
+  if (!edits.size && !fresh.length) return;
+  if (fresh.length) state.apps = [...state.apps, ...fresh];
+  if (state.apps !== putBack) save();
+}
+
+// Cards that disagreed with Notion from the start. Following a later change in
+// Notion clears them, and so does either button.
+function ntDisagree() {
+  return nt.roles.map(role => ({role, card: ntCard(role.id)}))
+    .filter(x => x.card && x.card.notionStatus === x.role.status && !ntAgrees(x.card.stage, x.role.status));
+}
+function ntSettle(id, keep) {
+  const role = ntRole(id), card = ntCard(id);
+  if (!role || !card) return;
+  if (keep === 'jobquest') {
+    // The application date comes from the card, never from today.
+    ntSet(id, {status: STAGE_TO_NOTION[card.stage] || 'Reviewing', appliedOn: role.appliedOn || (card.stage === 'Saved' ? '' : wkDateOnly(card.date))});
+    return;
+  }
+  state.apps = state.apps.map(a => a.id === card.id ? ntFollow(a, role) : a);
+  save(); render('tracker');
+}
+
+// ── changing a role ──────────────────────────────────────────────────────────
+
+async function ntSet(id, set) {
+  const role = ntRole(id);
+  if (!role || nt.busy[id]) return false;
+  if (set.status === 'Applied' && !role.appliedOn && !('appliedOn' in set)) set.appliedOn = localISODate();
+  const was = Object.fromEntries(Object.keys(set).map(k => [k, role[k] || '']));
+  nt.busy[id] = true; render('tracker');
+  let ok = false;
+  try {
+    const {role: saved} = await notionApi('PATCH', {id, set, was});
+    ntTake(saved); ok = true; nt.editing = null;
+    showToast(set.status ? `${role.company} → ${set.status} in Notion ✓` : 'Saved in Notion ✓');
+  } catch (e) {
+    if (e.role) ntTake(e.role);
+    showToast(e.message);
+  }
+  delete nt.busy[id]; render('tracker');
+  return ok;
+}
+// Files one role the server just confirmed.
+function ntTake(role) {
+  const [r] = ntClean([role]); if (!r) return;
+  nt.writes++;
+  nt.roles = ntRole(r.id) ? nt.roles.map(x => x.id === r.id ? r : x) : [r, ...nt.roles];
+  ntKeep(); ntJoin([r]);
+}
+
+// Sends a JobQuest card to Notion. Used by the analyzer, the board search, the
+// old list and the add form. The card is saved here first, so a failed send
+// loses nothing.
+async function ntSendCard(app, source = 'JobQuest') {
+  if (!notionOn()) return false;
+  const status = STAGE_TO_NOTION[app.stage] || 'Reviewing';
+  const applied = ['Applied','Interview','Offer'].includes(status) ? wkDateOnly(app.date) : '';
+  try {
+    const {role} = await notionApi('POST', {
+      role: app.role || '', company: app.company || '', status, source, today: localISODate(),
+      url: ntLink(app.jobUrl) || ntLink(app.jobLink) || '', pay: app.salary || '', location: app.location || '',
+      ...(applied ? {appliedOn: applied} : {}),
+    });
+    ntBind(app.id, role); ntTake(role);
+    showToast(`${app.company} added to Notion ✓`);
+    return true;
+  } catch (e) {
+    if (e.code === 'duplicate' && e.role) {
+      if (!ntCard(e.role.id)) ntBind(app.id, e.role);
+      ntTake(e.role);
+      showToast(`${app.company} was already in Notion, as ${e.role.status || 'no status'}`);
+      return true;
+    }
+    showToast(`Saved in JobQuest, not in Notion. ${e.message}`);
+    return false;
+  }
+}
+function ntBind(cardId, role) {
+  state.apps = state.apps.map(a => a.id === cardId ? {...a, notionId: role.id, notionStatus: role.status} : a);
+  save();
+}
+async function ntSendOld(id) {
+  const app = state.apps.find(a => a.id === id); if (!app || nt.busy['c'+id]) return;
+  nt.busy['c'+id] = true; render('tracker');
+  await ntSendCard(app);
+  delete nt.busy['c'+id]; render('tracker');
+}
+async function ntAddRole() {
+  const v = k => (document.getElementById('nta-' + k)?.value || '').trim();
+  if (!v('company') || !v('role')) { showToast('Add a company and a role title.'); return; }
+  if (v('url') && !ntLink(v('url'))) { showToast('The link needs to start with https://'); return; }
+  const btn = document.getElementById('nta-save'); if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  try {
+    const status = v('status');
+    const {role} = await notionApi('POST', {
+      company: v('company'), role: v('role'), url: v('url'), pay: v('pay'), location: v('location'),
+      status, source: 'Added by Ryan', today: localISODate(), ...(status === 'Applied' ? {appliedOn: localISODate()} : {}),
+    });
+    ntTake(role); nt.adding = false; state.notionView = ntViewOf(role.status);
+    showToast(`${role.company} added to Notion ✓`);
+  } catch (e) {
+    if (e.code === 'duplicate' && e.role) { ntTake(e.role); nt.adding = false; state.notionView = ntViewOf(e.role.status); showToast(`Already in Notion, as ${e.role.status || 'no status'}`); }
+    else { showToast(e.message); if (btn) { btn.disabled = false; btn.textContent = 'Add to Notion'; } return; }
+  }
+  render('tracker');
+}
+function ntSaveEdit(id) {
+  const role = ntRole(id); if (!role) return;
+  const set = {};
+  ['nextAction','followUp','appliedOn','contact'].forEach(k => {
+    const el = document.getElementById(`nte-${k}`);
+    if (el && el.value.trim() !== (role[k] || '')) set[k] = el.value.trim();
+  });
+  if (!Object.keys(set).length) { nt.editing = null; render('tracker'); return; }
+  // Held here because drawing the saving state clears the form; a refused save
+  // puts the words back instead of losing them.
+  const typed = {...set};
+  ntSet(id, set).then(ok => {
+    if (ok) return;
+    nt.editing = id; render('tracker');
+    Object.entries(typed).forEach(([k, v]) => { const el = document.getElementById(`nte-${k}`); if (el) el.value = v; });
+  });
+}
+// The AI panels work from a card, so give the role one if it has none.
+function ntWithCard(id, fn) {
+  const role = ntRole(id); if (!role) return;
+  if (!ntCard(id)) ntJoin([role], {make: true});
+  const card = ntCard(id); if (card) fn(card.id);
+}
+
+// ── the tracker on screen ────────────────────────────────────────────────────
+
+const ntViewOf = s => s === 'New' ? 'new' : NOTION_ACTIVE.includes(s) ? 'active' : NOTION_DONE.includes(s) ? 'closed' : 'review';
+function ntCounts() {
+  const c = {new:0, active:0, review:0, closed:0};
+  nt.roles.forEach(r => c[ntViewOf(r.status)]++);
+  return c;
+}
+function ntGo(view) { state.notionView = view; nt.editing = null; nt.adding = false; state.appEditing = null; state.appSelectMode = false; render('tracker'); }
+function ntOpenTab(view, filter) { state.notionView = view; if (filter) state.appFilter = filter; showTab('tracker'); }
+
+function ntTabs() {
+  const c = ntCounts();
+  // Open on what is new, or on the roles in play when nothing is.
+  if (!state.notionView) { if (!nt.roles.length) return ntTabBar('active', c); state.notionView = c.new ? 'new' : 'active'; }
+  return ntTabBar(state.notionView, c);
+}
+const ntTabBar = (on, c) => `
+  <div class="stage-filters" role="tablist" style="margin-bottom:8px">
+    ${[['new','New finds',c.new],['active','Active',c.active],['review','To review',c.review],['closed','Passed or closed',c.closed],['old','Old list',(state.apps||[]).length]]
+      .map(([v,l,n]) => `<button role="tab" aria-selected="${on===v}" class="tag ${on===v?'on':''}" onclick="ntGo('${v}')" style="${v==='new'||v==='active'?'font-size:13px;padding:6px 14px;font-weight:600':''}">${l} (${n})</button>`).join('')}
+  </div>`;
+
+function ntStatusLine() {
+  const at = nt.readAt ? new Date(nt.readAt).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}) : '';
+  return `
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;font-size:11px;color:var(--muted)">
+    <span>${nt.sample ? 'Sample roles. Nothing here is saved.' : nt.loading ? 'Reading Notion…' : at ? `From Notion, read ${esc(at)}` : 'Not read yet'}</span>
+    <button onclick="notionRefresh()" ${nt.loading?'disabled':''} style="font-size:11px">⟳ Refresh</button>
+    <button class="amber" onclick="nt.adding=!nt.adding;nt.editing=null;render('tracker')" style="font-size:11px;margin-left:auto">+ Add role</button>
+  </div>
+  ${nt.error ? `<div role="alert" class="card" style="border-left:3px solid var(--amber);font-size:12px;color:var(--tx)">${esc(nt.error)}${nt.roles.length ? ' This is the last list JobQuest read.' : ''}</div>` : ''}
+  ${nt.complete ? '' : `<div class="card" style="border-left:3px solid var(--amber);font-size:12px;color:var(--tx)">The tracker has more roles than JobQuest reads at once, so this list is not complete.</div>`}`;
+}
+
+function ntAddForm() {
+  if (!nt.adding) return '';
+  const f = (k, l, ph) => `<div>${lbl(`<label for="nta-${k}">${l}</label>`)}${inp('nta-'+k, '', ph, 'width:100%')}</div>`;
+  return `<div class="card" style="border-color:var(--amber-dim);margin-bottom:12px">
+    <div class="g2" style="margin-bottom:8px">${f('company','Company','e.g. Strive Health')}${f('role','Role title','e.g. Sr. Product Manager')}</div>
+    <div class="g2" style="margin-bottom:8px">${f('url','Posting link','https://…')}${f('pay','Pay','e.g. $130K to $160K')}</div>
+    <div class="g2" style="margin-bottom:10px">${f('location','Location','e.g. Minneapolis, hybrid')}<div>${lbl('Status')}${sel('nta-status',['Reviewing','Applied','New'],'Reviewing','Status')}</div></div>
+    <div class="row"><button id="nta-save" class="amber" onclick="ntAddRole()">Add to Notion</button><button onclick="nt.adding=false;render('tracker')">Cancel</button></div>
+  </div>`;
+}
+
+function ntDisagreeCard() {
+  const list = ntDisagree(); if (!list.length) return '';
+  return `<div class="card" style="border-left:3px solid var(--amber);margin-bottom:12px">
+    <div style="font-size:13px;font-weight:600;color:var(--tx);margin-bottom:3px">${list.length} role${list.length===1?'':'s'} differ${list.length===1?'s':''} between your old list and Notion</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Nothing was changed. Pick which one is right.</div>
+    ${list.map(({role, card}) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--brd)">
+      <div style="flex:1 1 200px;min-width:0;font-size:12px;color:var(--tx)"><strong>${esc(role.company)}</strong> ${esc(role.role)}</div>
+      <button ${nt.busy[role.id]?'disabled':''} onclick="ntSettle('${role.id}','notion')" style="font-size:11px">Notion: ${esc(role.status)}</button>
+      <button ${nt.busy[role.id]?'disabled':''} onclick="ntSettle('${role.id}','jobquest')" style="font-size:11px">Old list: ${esc(card.stage)}</button>
+    </div>`).join('')}
+  </div>`;
+}
+
+function ntRoleCard(r) {
+  const card = ntCard(r.id), busy = !!nt.busy[r.id], open = !!nt.open[r.id], view = ntViewOf(r.status);
+  const dis = busy ? 'disabled' : '';
+  const move = (status, label, strong) => `<button ${dis} ${strong?'class="amber"':''} onclick="ntSet('${r.id}',{status:'${status}'})" style="font-size:12px">${label}</button>`;
+  const quick = view === 'active' ? '' : view === 'closed' ? move('Reviewing','Reopen')
+              : move('Reviewing','Review',true) + move('Applied','I applied') + move('Passed','Pass');
+  const line = (l, v) => v ? `<div style="font-size:12px;color:var(--muted);margin-bottom:5px;white-space:pre-wrap"><span style="color:var(--sky-blue-light)">${l}:</span> ${esc(v)}</div>` : '';
+  const next = [r.nextAction, r.followUp].filter(Boolean).map(esc).join(' → ');
+  const pills = [r.pay && pill(r.pay), r.location && pill(r.location), card && fitPill(card), ...(r.checks||[]).map(c => pill(c))].filter(Boolean).join('');
+  const ai = (fn, l) => `<button onclick="ntWithCard('${r.id}',${fn})" style="font-size:11px;color:var(--gold);border-color:var(--gold-border);background:var(--gold-pale);font-weight:600">✦ ${l}</button>`;
+  const edit = nt.editing === r.id ? `
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--brd)">
+      <div class="g2" style="margin-bottom:8px">
+        <div>${lbl('<label for="nte-nextAction">Next action</label>')}${inp('nte-nextAction', r.nextAction, 'e.g. Follow up with the recruiter', 'width:100%')}</div>
+        <div>${lbl('<label for="nte-contact">Contact</label>')}${inp('nte-contact', r.contact, 'Name', 'width:100%')}</div>
+      </div>
+      <div class="g2" style="margin-bottom:10px">
+        <div>${lbl('<label for="nte-followUp">Follow-up date</label>')}<input type="date" id="nte-followUp" value="${esc(r.followUp)}" style="width:100%"></div>
+        <div>${lbl('<label for="nte-appliedOn">Applied date</label>')}<input type="date" id="nte-appliedOn" value="${esc(r.appliedOn)}" style="width:100%"></div>
+      </div>
+      <div class="row"><button class="amber" ${dis} onclick="ntSaveEdit('${r.id}')">Save to Notion</button><button onclick="nt.editing=null;render('tracker')">Cancel</button></div>
+    </div>` : '';
+  return `<div style="margin-bottom:8px;border-radius:8px;border:1px solid var(--navy-border);border-left:3px solid var(--${NOTION_COL[r.status]||'brd2'});background:var(--card-default);padding:1rem 1.25rem">
+    <div class="row" style="margin-bottom:3px">
+      <span style="font-size:14px;font-weight:600;color:var(--tx)">${esc(r.company || 'No company')}</span>
+      ${badge(esc(r.status || 'No status'), NOTION_COL[r.status] || 'blue')}
+      ${busy ? '<span style="font-size:11px;color:var(--muted)">Saving…</span>' : ''}
+    </div>
+    <div style="color:var(--muted);margin-bottom:6px;font-size:13px;word-break:break-word">${esc(r.role)}</div>
+    ${pills ? `<div style="margin-bottom:6px;display:flex;flex-wrap:wrap;gap:2px">${pills}</div>` : ''}
+    ${r.fit ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;line-height:1.5">${esc(r.fit)}</div>` : ''}
+    ${next ? `<div style="font-size:12px;color:var(--gold);margin-bottom:6px;font-weight:500">Next: ${next}</div>` : ''}
+    ${r.appliedOn ? `<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Applied ${esc(r.appliedOn)}</div>` : ''}
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px">
+      ${quick}
+      <select ${dis} aria-label="Status for ${esc(r.company)}, ${esc(r.role)}" onchange="ntSet('${r.id}',{status:this.value})" style="font-size:12px;width:auto">
+        ${[...(r.status ? [] : ['']), ...NOTION_STATUSES].map(s => `<option value="${esc(s)}" ${s===r.status?'selected':''}>${esc(s || 'No status')}</option>`).join('')}
+      </select>
+      ${ntLink(r.url) ? `<a href="${esc(r.url)}" target="_blank" rel="noopener" style="font-size:12px;padding:4px 6px">↗ Posting</a>` : ''}
+      <button onclick="nt.editing=nt.editing==='${r.id}'?null:'${r.id}';render('tracker')" style="font-size:12px">Edit</button>
+      <button aria-expanded="${open}" onclick="nt.open['${r.id}']=${!open};render('tracker')" style="font-size:12px;color:var(--sky-blue);border-color:var(--sky-blue-mid);background:var(--sky-blue-pale)">${open?'▴':'▾'} Details</button>
+    </div>
+    ${edit}
+    ${open ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--brd)">
+      ${line('Why it fits', r.why)}${line('Gap', r.gap)}${line('Contact', r.contact)}${line('Notes', r.notes)}${line('Link check', r.link)}
+      ${line('Found by', (r.source||[]).join(', '))}${line('Added', r.added)}
+      ${card ? line('JobQuest match', card.keyReqs === '—' ? '' : card.keyReqs) + line('JobQuest notes', card.gaps || stripNotesPrefix(card.notes)) : ''}
+      ${renderAppContactBadge({company: r.company})}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        ${ai('openProfilePanel','Profile')}${ai('copyPrepPrompt','Prep')}${ai('openCoverLetterPanel','Cover letter')}${ai('openResumeBulletPanel','Resume bullets')}
+        ${/^https:\/\/([\w-]+\.)*notion\.(so|com|site)\//.test(r.page||'') ? `<a href="${esc(r.page)}" target="_blank" rel="noopener" style="font-size:12px;padding:4px 6px">↗ Open in Notion</a>` : ''}
+      </div>
+      ${card && card.actLog && card.actLog.length ? `<div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--navy-border);font-size:11px;color:var(--muted)">${card.actLog.slice(-5).reverse().map(e => `<div><span style="display:inline-block;min-width:78px">${esc(e.date)}</span>${esc(e.note)}</div>`).join('')}</div>` : ''}
+    </div>` : ''}
+  </div>`;
+}
+
+function ntTracker() {
+  const tabs = ntTabs(), view = state.notionView || 'active';
+  const list = nt.roles.filter(r => ntViewOf(r.status) === view);
+  const byOrder = (a,b) => (a.order ?? 1e9) - (b.order ?? 1e9) || String(b.createdAt).localeCompare(String(a.createdAt));
+  let groups;
+  if (view === 'active') {
+    const byDate = (a,b) => (a.followUp||'9999').localeCompare(b.followUp||'9999') || (b.appliedOn||'').localeCompare(a.appliedOn||'') || a.company.localeCompare(b.company);
+    groups = NOTION_ACTIVE.map(s => [s, list.filter(r => r.status === s).sort(byDate)]);
+  } else if (view === 'review') {
+    const names = [...new Set(list.map(r => r.tab || 'Other'))];
+    const rank = n => { const i = ['Opportunities','More finds','Held'].findIndex(x => n.startsWith(x)); return i < 0 ? 9 : i; };
+    groups = names.sort((a,b) => rank(a) - rank(b)).map(n => [n, list.filter(r => (r.tab || 'Other') === n).sort(byOrder)]);
+  } else groups = [['', list.sort(byOrder)]];
+  const empty = nt.loading ? 'Reading your tracker…'
+    : {new:'Nothing new right now. New search results land here.', active:'No roles in play. Press Review on a new find and it moves here.', review:'Nothing waiting for a look.', closed:'Nothing passed or closed yet.'}[view];
+  return tabs + ntStatusLine() + ntAddForm() + ntDisagreeCard() + (list.length
+    ? groups.filter(([,l]) => l.length).map(([n, l]) => (n ? `<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em;margin:16px 0 8px">${esc(n)} (${l.length})</div>` : '') + l.map(ntRoleCard).join('')).join('')
+    : `<div class="empty">${empty}</div>`) + `
+    <details style="margin-top:18px"><summary style="cursor:pointer;font-size:12px;color:var(--gold)">✦ Analyze a job description</summary>
+      <textarea id="tracker-jd-quick" aria-label="Job description" rows="4" placeholder="Paste a job description…" style="width:100%;font-size:12px;margin:8px 0;padding:8px 10px"></textarea>
+      <button class="amber" onclick="openAnalyzeModalWithText(document.getElementById('tracker-jd-quick').value)">Analyze</button>
+    </details>`;
+}
+
+// Takes the place of the edit buttons on old cards while Notion is connected,
+// so a role's status can only be changed in one place.
+function ntOldActions(app) {
+  const role = app.notionId && ntRole(app.notionId);
+  return role
+    ? `<button onclick="ntGo('${ntViewOf(role.status)}')" style="font-size:11px">In Notion: ${esc(role.status || 'no status')}</button>`
+    : `<button ${nt.busy['c'+app.id]?'disabled':''} onclick="ntSendOld(${Number(app.id)})" style="font-size:11px">${nt.busy['c'+app.id] ? 'Adding…' : '+ Add to Notion'}</button>`;
+}
+const ntOldNote = () => `<p style="font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 12px">Every card JobQuest has saved, with its scores and history. Statuses are changed in the other tabs now. Use Add to Notion to bring an old role back.</p>`;
+
+// ── connecting ───────────────────────────────────────────────────────────────
+
+function ntMakeKey() {
+  const b = crypto.getRandomValues(new Uint8Array(32));
+  const key = btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const el = document.getElementById('nt-key'); if (el) el.value = key;
+  ntCopy(key, 'Key made and copied. Paste it into Cloudflare, then press Connect.');
+}
+function ntCopy(text, done) {
+  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
+    .then(() => showToast(done))
+    .catch(() => { const el = document.getElementById('nt-key'); if (el) { el.type = 'text'; el.select(); } showToast('Copy the key from the box.'); });
+}
+
+// The cards exactly as they are now, kept here and in the Gist. Only the first
+// copy is kept: a later one would already have been joined.
+async function ntBackup() {
+  const copy = JSON.stringify({at: new Date().toISOString(), apps: state.apps || []});
+  let here = !!localStorage.getItem(NOTION_BEFORE);
+  if (!here) { try { localStorage.setItem(NOTION_BEFORE, copy); here = true; } catch {} }
+  let cloud = false;
+  if (state.ghToken && state.ghGistId) {
+    try {
+      const url = `${GIST_API}/${state.ghGistId}`;
+      const r = await fetch(url, {headers: ghHeaders()});
+      cloud = r.ok && !!(await r.json()).files?.[NOTION_BEFORE_FILE];
+      if (r.ok && !cloud) cloud = (await fetch(url, {method:'PATCH', headers: ghHeaders(), body: JSON.stringify({files: {[NOTION_BEFORE_FILE]: {content: copy}}})})).ok;
+    } catch {}
+  }
+  return here || cloud;
+}
+function ntDownloadBefore() {
+  const raw = localStorage.getItem(NOTION_BEFORE); if (!raw) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([raw], {type:'application/json'}));
+  a.download = NOTION_BEFORE_FILE; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function ntConnect() {
+  const key = (document.getElementById('nt-key')?.value || '').trim();
+  const say = m => { const el = document.getElementById('nt-msg'); if (el) el.textContent = m; };
+  if (key.length < 32) { say('The access key is at least 32 characters. Make one, or paste the one you saved.'); return; }
+  const btn = document.getElementById('nt-go'); if (btn) btn.disabled = true;
+  say('Checking…');
+  try {
+    const data = await notionApi('GET', null, key);
+    say('Saving a copy of your current list…');
+    if (!await ntBackup()) throw new Error('JobQuest could not save a copy of your current list first, so it did not connect. Browser storage may be full.');
+    localStorage.setItem(NOTION_KEY, key);
+    Object.assign(nt, {roles: ntClean(data.roles), readAt: data.readAt, complete: data.complete !== false, error: '', ready: true});
+    ntKeep(); ntJoin(nt.roles);
+    state.notionView = ''; showTab('tracker');
+    showToast(`Connected. ${nt.roles.length} roles from Notion ✓`);
+  } catch (e) { say(e.message); if (btn) btn.disabled = false; }
+}
+function ntDisconnect() {
+  if (!confirm('Disconnect Notion on this device?\n\nYour tracker in Notion and your JobQuest cards both stay as they are.')) return;
+  localStorage.removeItem(NOTION_KEY); localStorage.removeItem(NOTION_CACHE);
+  Object.assign(nt, {roles: [], readAt: '', error: '', editing: null, adding: false});
+  render('sync');
+}
+
+function renderNotionSync() {
+  if (isDemo()) return '';
+  const on = !!notionKey(), box = b => `<div class="card" style="margin-bottom:16px;border-left:3px solid var(--${on?'green':'blue'})">${b}</div>`;
+  const head = (t, r='') => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><div style="font-size:13px;font-weight:500;color:var(--tx)">${t}</div>${r}</div>`;
+  const p = t => `<p style="font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 10px">${t}</p>`;
+  if (on) return box(head('Notion tracker', badge('connected','green')) +
+    p(`${nt.roles.length} roles. Notion holds your roles and their statuses. Scores, job descriptions and history stay in JobQuest.`) +
+    (nt.error ? `<p role="alert" style="font-size:12px;color:var(--amber);margin:0 0 10px">${esc(nt.error)}</p>` : '') +
+    `<div class="row" style="gap:6px">
+      <button onclick="ntCopy(notionKey(),'Access key copied. Paste it into JobQuest on your other device.')" style="font-size:11px">Copy key for another device</button>
+      ${localStorage.getItem(NOTION_BEFORE) ? `<button onclick="ntDownloadBefore()" style="font-size:11px">Download my list from before Notion</button>` : ''}
+      <button class="danger" onclick="ntDisconnect()" style="font-size:11px">Disconnect</button>
+    </div>`);
+  return box(head('Notion tracker') +
+    p('Keep your roles in one Notion table and see them here. Needs a one-time setup in Notion and Cloudflare; the steps are in the README.') +
+    `${lbl('<label for="nt-key">Access key</label>')}
+    <div class="row" style="gap:6px;margin-bottom:6px">
+      <input id="nt-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key, or make one" style="flex:1 1 200px;min-width:0">
+      <button onclick="ntMakeKey()" style="font-size:12px">Make a key</button>
+      <button id="nt-go" class="amber" onclick="ntConnect()" style="font-size:12px">Connect</button>
+    </div>
+    <div id="nt-msg" role="status" style="font-size:12px;color:var(--gold);min-height:16px"></div>`);
+}
+
+// ── sample roles ─────────────────────────────────────────────────────────────
+// Opening the site with ?notion=sample shows this tracker on the live tour's
+// made-up data, in memory. It never runs over somebody's own search.
+function notionSampleAsked() {
+  return new URLSearchParams(location.search).get('notion') === 'sample' && !hasOwnWork();
+}
+function notionSampleRoles() {
+  const t = localISODate(), d = n => shiftISODate(t, n);
+  const mk = (n, company, role, status, x = {}) => ({
+    id:`sample-${n}`, page:'', createdAt:d(-n)+'T12:00:00Z', editedAt:'', company, role, status, url:'https://example.com/jobs/'+n,
+    pay:'', location:'', contact:'', nextAction:'', notes:'', appliedOn:'', followUp:'', added:d(-n), fit:'', why:'', gap:'', link:'', tab:'', order:null, source:['Daily search'], checks:[], ...x});
+  return [
+    mk(1,'Northfield Health','Senior Product Manager, Care Navigation','New',{pay:'$142K to $193K',location:'Remote, USA',fit:'Strong fit: care navigation and member experience.',checks:['Remote exception'],order:1}),
+    mk(2,'Lakeline Medical','Product Manager, Connected Devices','New',{pay:'$130K to $165K',location:'Plymouth, MN',fit:'Good fit: medtech, in person, smaller company.',checks:['Twin Cities'],order:2}),
+    mk(3,'Harbor Analytics','AI Adoption Lead','New',{location:'Minneapolis, MN (hybrid)',checks:['Twin Cities','Pay not listed'],order:3}),
+    mk(4,'Birchwood Devices','Group Product Manager','Reviewing',{pay:'$150K to $180K',location:'Maple Grove, MN',nextAction:'Ask for an introduction',followUp:d(1),contact:'Sarah K.'}),
+    mk(5,'Medtronic','PM – Connected Care Platform','Applied',{pay:'$130–160K',location:'Hybrid, Mounds View MN',appliedOn:d(-12),followUp:d(3),nextAction:'Follow up with the recruiter'}),
+    mk(6,'Abbott','Sr. PM – Cardiac Rhythm Mgmt','Interview',{pay:'$145–175K',location:'Hybrid, Arden Hills MN',appliedOn:d(-40),nextAction:'Prepare the case study'}),
+    mk(7,'Stryker','Sr. PM – Surgical Navigation','To review',{pay:'$150–180K',location:'Remote',tab:'Opportunities',order:4}),
+    mk(8,'Cedar Benefits','Program Director','Passed',{location:'Chicago, IL'}),
+  ];
+}
+async function notionSampleApi(method, body) {
+  await new Promise(ok => setTimeout(ok, 250));
+  const all = nt.sampleRoles || (nt.sampleRoles = notionSampleRoles());
+  if (method === 'GET') return {roles: all.map(r => ({...r})), complete: true, readAt: new Date().toISOString()};
+  if (method === 'PATCH') { const r = all.find(x => x.id === body.id); Object.assign(r, body.set); return {role: {...r}}; }
+  const twin = all.find(r => coRoleKey(r.company, r.role) === coRoleKey(body.company, body.role));
+  if (twin) throw Object.assign(new Error('That role is already in Notion.'), {code:'duplicate', role:{...twin}});
+  const r = {...notionSampleRoles()[7], id:`sample-${Date.now()}`, url:'', location:'', appliedOn:'', createdAt:new Date().toISOString(), added:localISODate(), ...body, source:[body.source]};
+  all.unshift(r); return {role: {...r}};
+}
+
 // ── INIT ──────────────────────────────────────────────────────────────────────
 
 // ── v18: APP INIT (called after auth) ────────────────────────────────────────
@@ -10344,7 +10990,8 @@ async function initApp() {
   if(state.contacts)  state.contacts.forEach(c=>{ if(REL_MIGRATE[c.rel]) c.rel=REL_MIGRATE[c.rel]; });
   if(state.referrals) state.referrals.forEach(r=>{ if(REL_MIGRATE[r.rel]) r.rel=REL_MIGRATE[r.rel]; });
 
-  render('board');
+  if (nt.sample) showTab('tracker'); else render('board');
+  notionStart();
 }
 
 // ── SETUP WIZARD ──────────────────────────────────────────────────────────────
@@ -11077,6 +11724,8 @@ function init() {
   if (navVer) navVer.textContent = APP_VERSION;
   if (footerVer) footerVer.textContent = APP_VERSION;
 
+  if (notionSampleAsked()) { nt.sample = true; startDemoTour(); return; }
+
   if (!hasProfile() && !localStorage.getItem('setup_skipped')) {
     openSetupWizard();
     return;
@@ -11277,7 +11926,7 @@ function saveAnalyzedCard() {
   if (!r) return;
   const notes = [r.newsSnapshot, r.compAnalysis].filter(Boolean).join(' | ');
   const now = new Date().toISOString();
-  state.apps.push({
+  const card = {
     id: Date.now(),
     company:    r.company || '',
     role:       r.role || '',
@@ -11295,11 +11944,13 @@ function saveAnalyzedCard() {
     savedAt:    now.slice(0,10),
     actLog:     [{date: now.slice(0,10), note: 'Saved from JD Analyzer'}],
     updatedAt:  now,
-  });
+  };
+  state.apps.push(card);
   save();
   closeAnalyzeModal();
   render('tracker');
   showToast('Card saved to tracker ✓');
+  ntSendCard(card).then(() => { if (notionOn()) ntPaint(true); });
 }
 
 </script>
