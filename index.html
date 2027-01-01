@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.49.0 (the ridge from a photo, Endurance)  ║
+║  JOBQUEST — Starter Edition  ·  v1.50.0 (fit analyzer: certs, wider search)  ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,6 +137,11 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_50_0 Fit analyzer reads two new profile fields. Certifications carry a   ║
+║          status, and only earned ones count as held. Wider search lists roles║
+║          outside the core focus, scored on duties instead of marked down for ║
+║          industry or title. Board scoring uses the same rules. Fixed: saving ║
+║          the profile wiped job boards, saved searches and weekly updates.    ║
 ║  v1_49_0 Game: the ridge up to Kernel Lab after one of Ryan's photos, with a ║
 ║          groomed track, a rope on green padded posts, dry grass where the    ║
 ║          wind has been, and a black double diamond arrow to Endurance.       ║
@@ -768,9 +773,9 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.49.0">
-<meta name="jq-base" content="83">
-<meta name="jq-date" content="2026-12-31">
+<meta name="jq-version" content="1.50.0">
+<meta name="jq-base" content="84">
+<meta name="jq-date" content="2027-01-01">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest 2027 — Job Search OS</title>
 
@@ -1523,6 +1528,9 @@ const EMPTY_PROFILE = {
   workMode:'', noReloc:'', yearsExp:'', background:'', specialties:'',
   education:'', idealSignals:'', redFlagSignals:'', honestGaps:'', portfolioUrl:'',
   resumeText:'', coverLetterSample:'', coverLetterSampleAsked:false,
+  // v1_50_0 — both feed the fit analyzer and board scoring. certifications
+  // carries each one's status, e.g. "PMP (earned), PMI-CPMAI (in progress)".
+  certifications:'', widerSearch:'',
   // v1_4_0 — public ATS board slugs for the /api/jobs aggregator. Kept on the
   // profile (not in `state`) so they ride the existing debounced Gist prefs
   // sync and follow you to another device along with everything else.
@@ -1615,6 +1623,17 @@ function profileBackground() {
 }
 function profileName() { return (getProfile()||EMPTY_PROFILE).name || 'you'; }
 
+// Scoring rules shared by the JD analyzer and the board's batch scoring, so a
+// posting gets the same treatment in both places.
+function certificationRule(p) {
+  return p.certifications ? 'CERTIFICATIONS: ' + p.certifications
+    + '. Treat one as held only if it is marked earned. One in progress is a small plus when the posting calls for that skill. One that is only planned does not change the score. Neither meets a requirement for the certification itself. Ignore certifications the posting has no use for.' : '';
+}
+function widerSearchRule(p) {
+  return p.widerSearch ? 'WIDER SEARCH (equally valid targets, beyond the core titles and focus areas): ' + p.widerSearch
+    + '. Score each posting against whichever target it matches best, core or wider. When it matches a wider target, do not lower the score for its industry or job title alone; judge the actual duties, seniority, comp and location. A posting that matches neither still scores low.' : '';
+}
+
 // Full system prompt for the JD fit analyzer, built from the profile.
 function buildAnalyzeSystem() {
   const p = getProfile() || EMPTY_PROFILE;
@@ -1633,7 +1652,9 @@ function buildAnalyzeSystem() {
   if (p.noReloc) L.push('- No relocation needed for: ' + p.noReloc + ' (never score roles in these areas as requiring relocation).');
   if (salaryStr()) L.push('- Target comp: ' + salaryStr());
   if (p.honestGaps) L.push('- HONEST GAPS: ' + p.honestGaps + ' Do NOT overstate these — frame as an adjacent foundation, motivated to learn.');
+  if (p.certifications) L.push('- ' + certificationRule(p));
   L.push('');
+  if (p.widerSearch) { L.push(widerSearchRule(p)); L.push(''); }
   if (p.idealSignals)   L.push('IDEAL ROLE signals (boost fit score): ' + p.idealSignals);
   if (p.redFlagSignals) L.push('RED FLAG signals (lower fit score): ' + p.redFlagSignals);
   L.push('');
@@ -1745,7 +1766,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.49.0';
+const APP_VERSION = '1.50.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -2717,6 +2738,8 @@ async function bdTriage() {
     prof.specialties && `Specialties: ${String(prof.specialties).slice(0,500)}`,
     (prof.salaryMin || prof.salaryMax) && `Target comp: ${prof.salaryMin||'?'}–${prof.salaryMax||'?'}`,
     prof.location && `Based in: ${prof.location}${prof.noReloc ? ' (will not relocate)' : ''}`,
+    certificationRule(prof),
+    widerSearchRule(prof),
     prof.redFlagSignals && `Dealbreakers (cap the score at 3 if violated): ${prof.redFlagSignals}`,
   ].filter(Boolean).join('\n');
 
@@ -10471,6 +10494,7 @@ function readWizardInputs() {
     salaryMin:f('wz-salmin'), salaryMax:f('wz-salmax'), location:f('wz-location'), workMode:f('wz-workmode'),
     noReloc:f('wz-noreloc'), background:f('wz-background'), specialties:f('wz-specialties'),
     education:f('wz-education'), idealSignals:f('wz-ideal'), redFlagSignals:f('wz-redflags'),
+    certifications:f('wz-certs'), widerSearch:f('wz-wider'),
     honestGaps:f('wz-gaps'), portfolioUrl:f('wz-portfolio'),
     // wz-resume is a paste-to-draft scratch field, never pre-filled — don't let
     // leaving it blank on a re-edit wipe out a previously saved résumé.
@@ -10800,8 +10824,10 @@ function renderSetupWizard() {
       ${fld('wz-background','Background summary', p.background, 'A few sentences on your key experience and concrete results', 'area')}
       ${fld('wz-specialties','Specialties', p.specialties, 'comma-separated skills / areas', 'area')}
       ${fld('wz-education','Education', p.education, 'degrees, notable programs')}
+      ${fld('wz-certs','Certifications', p.certifications, 'Say earned, in progress or planned for each. Only earned ones count as held.', 'input', 'e.g. PMP (earned), PMI-CPMAI (in progress)')}
 
       ${sectionHead('Fit criteria')}
+      ${fld('wz-wider','Wider search', p.widerSearch, 'other roles you would take outside your main titles and focus — scored on the duties, not marked down for industry or title', 'area')}
       ${fld('wz-ideal','Ideal-role signals', p.idealSignals, 'what makes a role a strong fit — boosts the score', 'area')}
       ${fld('wz-redflags','Red-flag signals', p.redFlagSignals, 'what lowers a role\u2019s score', 'area')}
       ${fld('wz-gaps','Honest gaps', p.honestGaps, 'gaps stated plainly — the analyzer frames these fairly, not as dealbreakers', 'area')}
@@ -10947,7 +10973,7 @@ async function wizardDraftFromResume() {
   if (!txt || txt.length < 40) { showToast('Paste your résumé text first.'); return; }
   const btn = document.getElementById('wz-draft-btn');
   if (btn) { btn.disabled = true; btn.textContent = 'Drafting…'; }
-  const prompt = `From the résumé below, extract a job-search profile. Return ONLY a JSON object — no prose, no code fences — with these string fields: name, titles (target job titles), focus (focus areas/domains), yearsExp (e.g. "6+ years"), salaryMin (digits only, in thousands, your best estimate or ""), salaryMax (digits only, in thousands, or ""), location, workMode, specialties (comma-separated), background (2-3 sentence summary of key experience with concrete results), education, idealSignals (comma-separated signals that make a role a strong fit), redFlagSignals (comma-separated signals that lower fit), honestGaps (gaps stated honestly). Use "" for anything unknown.
+  const prompt = `From the résumé below, extract a job-search profile. Return ONLY a JSON object — no prose, no code fences — with these string fields: name, titles (target job titles), focus (focus areas/domains), yearsExp (e.g. "6+ years"), salaryMin (digits only, in thousands, your best estimate or ""), salaryMax (digits only, in thousands, or ""), location, workMode, specialties (comma-separated), background (2-3 sentence summary of key experience with concrete results), education, certifications (each with its status in parentheses: earned, in progress or planned), idealSignals (comma-separated signals that make a role a strong fit), redFlagSignals (comma-separated signals that lower fit), honestGaps (gaps stated honestly). Use "" for anything unknown.
 
 RÉSUMÉ:
 ${txt}`;
@@ -10972,7 +10998,9 @@ function saveWizardProfile() {
   if (!p.name)   { showToast('Add your name to continue.');           document.getElementById('wz-name')?.focus();   return; }
   if (!p.titles) { showToast('Add at least one target title.');       document.getElementById('wz-titles')?.focus(); return; }
   const wasEditing = hasProfile();
-  saveProfile(p);
+  // Merge: the wizard only knows its own fields. Saving p alone wiped job
+  // boards, saved searches, weekly updates and the cover letter sample.
+  saveProfile({...getProfile(), ...p});
   closeSetupWizard();
   if (wasEditing) { render(state.tab || 'board'); showToast('Profile updated ✓'); }
   else { initApp(); }
@@ -11187,6 +11215,11 @@ function renderAnalyzeResult(r) {
         <span style="color:var(--muted);font-weight:500">Match criteria: </span>
         <span style="color:var(--faint)">${esc(r.matchCriteria||'—')}</span>
       </div>
+      ${r.matchedTarget && (getProfile()||{}).widerSearch ? `
+      <div style="font-size:11px;margin-bottom:6px">
+        <span style="color:var(--muted);font-weight:500">Matched target: </span>
+        <span style="color:var(--faint)">${esc(r.matchedTarget)}</span>
+      </div>` : ''}
       <div style="font-size:11px;margin-bottom:6px">
         <span style="color:var(--muted);font-weight:500">Fit rationale: </span>
         <span style="color:var(--faint)">${esc(r.fitRationale||'—')}</span>
@@ -11221,6 +11254,7 @@ async function runAnalyze() {
   "location": "location or Remote",
   "matchCriteria": "3-6 key requirements from the JD in brief format, semicolon separated",
   "fitScore": <number 1-10>,
+  "matchedTarget": "core, wider or neither — which of the candidate's targets this posting fits best",
   "fitRationale": "2-3 sentence explanation of the fit score against the candidate profile",
   "roleClarity": <number 1-10 — how well-written and specific is this JD>,
   "redFlags": ["flag 1", "flag 2"],
@@ -11234,7 +11268,7 @@ ${input}`;
   try {
     const bodyPayload = {
       model: CLAUDE_MODEL,
-      max_tokens: 1000,
+      max_tokens: 1200,
       system: buildAnalyzeSystem(),
       messages: [{ role: 'user', content: userPrompt }],
       // The proxy supports server-side web search for live company news.
