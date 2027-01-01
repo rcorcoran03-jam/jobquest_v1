@@ -14,6 +14,8 @@ const REAL = (() => {
     metal: relief((x, y) => { let h = .62; const row = Math.floor(y * 3), u = wrap(x * 3 + (row % 2) * .5, 1), v = y * 3 - row, e = Math.min(u, 1 - u, v, 1 - v); h *= smooth(0, .022, e) * .55 + .45; for (const p of [.09, .91]) for (const q of [.09, .36, .64, .91]) if (Math.hypot(u - q, v - p) < .021) h += .22; return h + (fbm(x, y, 6, 31) - .5) * .16 + (fbm(x, y, 5, 33, 3, 60) - .5) * .16; }),
     weave: relief((x, y) => { const a = Math.sin(x * 48 * TAU), b = Math.sin(y * 48 * TAU), o = (Math.floor(x * 48) + Math.floor(y * 48)) % 2; return .3 + (o ? a * a : b * b) * .3 + fbm(x, y, 5, 41) * .34; }),
     worn: relief((x, y) => { const p = fbm(x, y, 9, 61, 5), s = fbm(x, y, 7, 63, 3, 60), e = smooth(.612, .645, p * .8 + s * .26); return .36 + e * .4 + fbm(x, y, 26, 65, 2) * .12; }),
+    grain: relief((x, y) => { const f = fbm(x, y, 5, 71, 3), g = fbm(x, y, 30, 73, 3), r = .5 + .5 * Math.sin(f * TAU * 5); return .2 + r * .22 + g * .5 - smooth(.62, .74, g) * .2; }),
+    plaster: relief((x, y) => fbm(x, y, 5, 81, 3) * .5 + fbm(x, y, 26, 83, 3) * .4 + .05),
     skin: relief((x, y) => { const [a, b] = cells(x, y, 34, 34, 51); return .4 + smooth(0, .4, b - a) * .22 + fbm(x, y, 8, 52) * .3; })
   };
   // o: tile = repeats per metre, deep = how strong the relief is, tone = how much the hollows darken, shine = how much they dull, stretch = [x, y, z]

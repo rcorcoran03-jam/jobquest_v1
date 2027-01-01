@@ -101,7 +101,7 @@ async function ask(who, text, opts) { const r = G.run, i = await talk.show(who, 
 /* What to do now, and how far along you are. A big screen shows both in full. A phone gets one short line: BRIEF has the short words, and
    '!' in front means the count can wait. A long pair takes turns: the goal for five seconds, then the count. The pause card has it in full. */
 const BRIEF = [
-  [/^Find the chips/, ''], [/^Trade notes at the fire: (\d).*/, '!Trade notes: $1 to go'], [/^Go to the Kernel Lab door.*/, '!Open the Kernel Lab door'], [/^Last .* inside Kernel Lab.*/, 'Inside the Lab'], [/^(Head back outside|Fuel the starship)\.$/, '!$1'],
+  [/^Find the chips/, ''], [/^Sit down at the fire.*/, '!Sit down at the fire'], [/^Go to the Kernel Lab door.*/, '!Open the Kernel Lab door'], [/^Last .* inside Kernel Lab.*/, 'Inside the Lab'], [/^(Head back outside|Fuel the starship)\.$/, '!$1'],
   [/^Tap Strike to swing.*/, 'Tap Strike, three in a row'], [/^Tap Roll to dive.*/, 'Tap Roll through a bite'], [/^Stay out of the red circles.*/, 'Stay out of the red circles'], [/^They said they would.*/, 'Watch for the eyes'], [/^Let them swing first.*/, 'Shield down? Strike'], [/^Stand by a wall.*/, 'Stand by a wall, then step aside'], [/^First impressions.*/, 'Roll the bite, then strike'], [/^He is worn out.*/, 'Strike now!'], [/^Keep moving\. Stay.*/, 'Keep out of the red circles'], [/^Step out of the red lane.*/, 'Step out of the red lane'], [/^Hold the button in the air.*/, 'Hold to sail through hoops'], [/^Now! Run in.*/, 'Run in and strike!'],
   [/^Hold right to run.*/, 'Hold right to run, tap Jump'], [/^Hold Curl downhill.*/, 'Hold Curl to go faster'], [/^Nearly there.*/, 'Keep rolling'],
   [/^Rockets! Fly.*/, 'Rocket! Leave the red ring'], [/^Rockets! Slide.*/, 'Rocket! Slide clear, or dive'], [/^(Pull down|Push up) to climb.*/, '$1 to climb'], [/^Fly through the beacons.*/, 'Fly through the beacons'], [/^Tap or hold Thrust.*/, 'Hold Thrust, land on the pad'],
@@ -134,7 +134,7 @@ function float(text, x, y, z, cls = '', who = '', must = false) { if (cls === 'b
 /* things the world says out loud: one small box at the side, one at a time, with long gaps so it never covers the action */
 const quote = {
   GAP: 22, t: 0, rest: 5, said: [],
-  say(text, who, must) { if (talk.open || G.t - bannerAt < 3.4) return; if (!must && (this.rest > 0 || this.said.includes(text))) return; this.said = [...this.said, text].slice(-6); this.t = 4; this.rest = this.GAP; $('qw').textContent = who; $('qt').textContent = text; $('quote').className = 'on'; },
+  say(text, who, must) { if (talk.open || G.t - bannerAt < 3.4) return; if (!must && (this.rest > 0 || this.said.includes(text))) return; this.said = [...this.said, text].slice(-6); this.t = Math.max(4, text.length / 16); this.rest = this.GAP; $('qw').textContent = who; $('qt').textContent = text; $('quote').className = 'on'; },
   step(dt) { this.rest -= dt; if (this.t > 0 && (this.t -= dt) <= 0) $('quote').className = ''; },
   hush() { this.t = 0; this.rest = Math.max(this.rest, 5); $('quote').className = ''; },
   clear() { this.t = 0; this.rest = 5; $('quote').className = ''; }
