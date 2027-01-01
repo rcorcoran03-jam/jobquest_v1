@@ -46,17 +46,22 @@ const ALPS = (() => {
         float rip = texture2D(uGrain, vec2(w.x * .05, w.y * .24 + bendy * .5)).r, fine = texture2D(uGrain, vW.xz * .31).r;
         float swath = 1. - smoothstep(2.4, 3.1, abs(vW.x - 3. - 4.5 * sin(vW.z * .11)));
         float comb = sin((vW.x - 4.5 * sin(vW.z * .11)) * 17.) * swath * (1. - smoothstep(14., 30., length(vViewPosition)));
+        // the ridge, after Ryan's photo of Dec 31 2026: a groomed track up the left of it, and the right side blown down to straw
+        vec2 rq = vec2(dot(vW.xz, vec2(RIDGE)), vW.x * RIDGEZ - vW.z * RIDGEX); rq.y += 5. * sin(rq.x * .035); float onUp = smoothstep(20., 27., rq.x) * (1. - smoothstep(60., 70., rq.x));
+        float track = onUp * smoothstep(-2.9, -2.2, rq.y + bendy * .8) * (1. - smoothstep(5.6, 6.3, rq.y + bendy * .8)); comb *= 1. - onUp; comb += sin(rq.y * 21.) * track * (1. - smoothstep(18., 40., length(vViewPosition))) * 1.5; swath = max(swath, track);
+        float straw = onUp * smoothstep(-2.6, -5.5, rq.y) * smoothstep(-24., -15., rq.y) * smoothstep(.44, .66, bendy * .62 + texture2D(uGrain, vW.xz * .09).r * .42);
         float scour = smoothstep(.46, .62, bendy) * (1. - swath);
         gH = ((rip - .5) * (.25 + .95 * scour) + (fine - .5) * .22) * nearby + comb * .035;
         diffuseColor.rgb *= 1. + (rip - .5) * .24 * scour * nearby + (fine - .5) * .1 * nearby + comb * .022;
         float big = texture2D(uGrain, vW.xz * .019 + vW.y * .011).r, mid = texture2D(uGrain, vec2(vW.x + vW.z, vW.y * 1.7) * .043).r;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.6, .46, .27) * (.75 + .5 * fine), straw * .62); diffuseColor.rgb *= 1. - .07 * track;
         float steep = 1. - normalize(vWn).y, stone = smoothstep(.0, .07, steep - .27 + (big - .5) * .5 + (mid - .5) * .42 + vBare) * smoothstep(30., 44., away);
         vec3 rock = mix(vec3(.13, .135, .18), vec3(.34, .31, .33), smoothstep(.3, .7, mid));
         vec3 bw = vW - vec3(BOWL); float inBowl = 1. - smoothstep(30., 50., length(bw)); stone *= 1. - inBowl;
         diffuseColor.rgb = mix(diffuseColor.rgb, rock * (diffuseColor.rgb + .12), stone * .9);
         // the Kernel mark, trodden into the snow of that bowl: blue in the hollow, a soft bright lip on the side away from the sun
         if (inBowl > 0.) { vec2 m = vec2(dot(bw, vec3(.819, 0., -.574)), dot(bw, vec3(-.12, .977, -.17))) / 46. + .5; if (all(greaterThan(m, vec2(.02))) && all(lessThan(m, vec2(.98)))) { vec2 l = vec2(-.012, .008); float a = texture2D(uMark, m).r, lip = texture2D(uMark, m + l).r;
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.56, .67, .9), a * .95); diffuseColor.rgb *= 1. - .3 * clamp(a - lip, 0., 1.); diffuseColor.rgb += .16 * clamp(lip - a, 0., 1.); } } }`.replace('BOWL', BOWL.map(v => v.toFixed(1)).join(', '))).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.56, .67, .9), a * .95); diffuseColor.rgb *= 1. - .3 * clamp(a - lip, 0., 1.); diffuseColor.rgb += .16 * clamp(lip - a, 0., 1.); } } }`.replace('BOWL', BOWL.map(v => v.toFixed(1)).join(', ')).replace('RIDGEZ', RIDGE[1].toFixed(4)).replace('RIDGEX', RIDGE[0].toFixed(4)).replace('RIDGE)', RIDGE.map(v => v.toFixed(4)).join(', ') + ')')).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec2 dh = vec2(dFdx(gH), dFdy(gH)) * .16; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dh.x * r1 + dh.y * r2)); }`);
   };
 
@@ -94,7 +99,7 @@ const ALPS = (() => {
 
   /* bamboo markers along the drop, the way a patrol leaves them, and on along the ridge */
   function markers(H, keepOut) {
-    const R = rng(5), l = []; const pole = (x, z) => l.push([x, H(x, z) - .1, z]); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, x = Math.sin(a) * 28.2, z = Math.cos(a) * 28.2; if (!keepOut(x, z)) pole(x, z); } for (let q = 31; q < 50; q += 8) for (const k of [-1, 1]) pole(...ridge(q, k * 9.3)); for (let q = 84; q < 122; q += 9) pole(...ridge(q, 5));
+    const R = rng(5), l = []; const pole = (x, z) => l.push([x, H(x, z) - .1, z]); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, x = Math.sin(a) * 28.2, z = Math.cos(a) * 28.2; if (!keepOut(x, z)) pole(x, z); } for (let q = 31; q < 50; q += 8) if (q !== 39) pole(...ridge(q, 9.3)); for (let q = 84; q < 122; q += 9) pole(...ridge(q, 5));
     const g = join([[cy(.045, .055, 2.9, 0, 1.45, 0), '#b98a3c'], [cy(.05, .05, .1, 0, .9, 0), '#6d4a1e'], [cy(.05, .05, .1, 0, 1.8, 0), '#6d4a1e'], [cy(.06, .06, .42, 0, 2.72, 0), '#e0632e'], [bl(.09, 0, 2.95, 0, 1, .7, 1), '#ffffff']]), im = many(g, TOON, l, true), M = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion(); l.forEach(([x, y, z], i) => im.setMatrixAt(i, M.compose(V3(x, y, z), q.setFromEuler(e.set((R() - .5) * .34, R() * 6, (R() - .5) * .42)), V3(1, 1, 1)))); return im;
   }
   function skiPoles() { // planted by whoever got here first
