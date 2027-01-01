@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <!--
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  JOBQUEST — Starter Edition  ·  v1.49.0 (fit analyzer: certs, wider search)  ║
+║  JOBQUEST — Starter Edition  ·  v1.50.0 (fit analyzer: certs, wider search)  ║
 ║                                                                              ║
 ║  A single-file job-search OS: JD fit analyzer, application tracker,          ║
 ║  networking CRM, focus timer, job-board launcher, GitHub Gist backup.        ║
@@ -137,11 +137,14 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
-║  v1_49_0 Fit analyzer reads two new profile fields. Certifications carry a   ║
+║  v1_50_0 Fit analyzer reads two new profile fields. Certifications carry a   ║
 ║          status, and only earned ones count as held. Wider search lists roles║
 ║          outside the core focus, scored on duties instead of marked down for ║
 ║          industry or title. Board scoring uses the same rules. Fixed: saving ║
 ║          the profile wiped job boards, saved searches and weekly updates.    ║
+║  v1_49_0 Game: the ridge up to Kernel Lab after one of Ryan's photos, with a ║
+║          groomed track, a rope on green padded posts, dry grass where the    ║
+║          wind has been, and a black double diamond arrow to Endurance.       ║
 ║  v1_48_0 Game: two tunnels out of the cave, the labyrinth or straight to     ║
 ║          the mine carts, with a fork on the map. Dune on foot is one         ║
 ║          stretch of sand from the landing pad to the camp, then you hop      ║
@@ -770,9 +773,9 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.49.0">
-<meta name="jq-base" content="83">
-<meta name="jq-date" content="2026-12-31">
+<meta name="jq-version" content="1.50.0">
+<meta name="jq-base" content="84">
+<meta name="jq-date" content="2027-01-01">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest 2027 — Job Search OS</title>
 
@@ -1525,7 +1528,7 @@ const EMPTY_PROFILE = {
   workMode:'', noReloc:'', yearsExp:'', background:'', specialties:'',
   education:'', idealSignals:'', redFlagSignals:'', honestGaps:'', portfolioUrl:'',
   resumeText:'', coverLetterSample:'', coverLetterSampleAsked:false,
-  // v1_49_0 — both feed the fit analyzer and board scoring. certifications
+  // v1_50_0 — both feed the fit analyzer and board scoring. certifications
   // carries each one's status, e.g. "PMP (earned), PMI-CPMAI (in progress)".
   certifications:'', widerSearch:'',
   // v1_4_0 — public ATS board slugs for the /api/jobs aggregator. Kept on the
@@ -1763,7 +1766,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.49.0';
+const APP_VERSION = '1.50.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
