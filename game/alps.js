@@ -33,7 +33,7 @@ const ALPS = (() => {
   }
   const treed = (x, z) => fbm(x * .021 + 31, z * .021 + 12, 3);
 
-  const mark = lazy(() => paint(512, 512, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); const k = document.createElement('canvas'); k.width = k.height = 512; const g = k.getContext('2d'); KERNEL.lay(g, 'mark', 40, 40, 432, 432); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); c.filter = 'blur(1.5px)'; c.drawImage(k, 0, 0); }));
+  const mark = lazy(() => paint(512, 512, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); const k = document.createElement('canvas'); k.width = k.height = 512; const g = k.getContext('2d'); KERNEL.lay(g, 'mark', 40, 40, 432, 432); g.globalCompositeOperation = 'source-in'; c.globalCompositeOperation = 'lighter'; for (const [tint, soft] of [['#f00', 3], ['#0f0', 9]]) { g.fillStyle = tint; g.fillRect(0, 0, w, h); c.globalAlpha = 1 / 51; for (let i = 0; i < 51; i++) { const r = soft * Math.sqrt(-2 * Math.log(1 - (i + .5) / 51)), q = i * 2.39996; c.drawImage(k, Math.cos(q) * r, Math.sin(q) * r); } } })); // red is the hollow, green the snow that has slumped in round it. Softened by hand, since Safari has no canvas blur
 
   /* snow and rock are settled per pixel: snow holds on a slope until it is too steep, then stone shows through */
   const SNOW = new T.MeshStandardMaterial({ vertexColors: true, roughness: .92, metalness: 0 });
@@ -59,9 +59,10 @@ const ALPS = (() => {
         vec3 rock = mix(vec3(.13, .135, .18), vec3(.34, .31, .33), smoothstep(.3, .7, mid));
         vec3 bw = vW - vec3(BOWL); float inBowl = 1. - smoothstep(30., 50., length(bw)); stone *= 1. - inBowl;
         diffuseColor.rgb = mix(diffuseColor.rgb, rock * (diffuseColor.rgb + .12), stone * .9);
-        // the Kernel mark, trodden into the snow of that bowl: blue in the hollow, a soft bright lip on the side away from the sun
-        if (inBowl > 0.) { vec2 m = vec2(dot(bw, vec3(.819, 0., -.574)), dot(bw, vec3(-.12, .977, -.17))) / 56. + .5; if (all(greaterThan(m, vec2(.02))) && all(lessThan(m, vec2(.98)))) { vec2 l = vec2(-.012, .008); float a = texture2D(uMark, m).r, lip = texture2D(uMark, m + l).r;
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.34, .47, .8), a * .95); diffuseColor.rgb *= 1. - .3 * clamp(a - lip, 0., 1.); diffuseColor.rgb += .3 * clamp(lip - a, 0., 1.); } } }`.replace('BOWL', BOWL.map(v => v.toFixed(1)).join(', ')).replace('RIDGEZ', RIDGE[1].toFixed(4)).replace('RIDGEX', RIDGE[0].toFixed(4)).replace('RIDGE)', RIDGE.map(v => v.toFixed(4)).join(', ') + ')')).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        // the Kernel mark, sunk in the powder of that bowl. No drawn line: rounded walls, one in shade and one catching light, snow drifted back in here and there
+        if (inBowl > 0.) { vec2 m = vec2(dot(bw, vec3(.819, 0., -.574)), dot(bw, vec3(-.12, .977, -.17))) / 56. + .5; m += (vec2(mid, big) - .5) * .008; if (all(greaterThan(m, vec2(.03))) && all(lessThan(m, vec2(.97)))) { vec2 l = vec2(-.011, .013), q = vec2(.72, .62);
+          float a = dot(texture2D(uMark, m).rg, q), wall = dot(texture2D(uMark, m + l).rg, q) - dot(texture2D(uMark, m - l).rg, q), full = .74 + .26 * smoothstep(.36, .6, big * .6 + mid * .4);
+          diffuseColor.rgb *= mix(vec3(1.), vec3(.38, .52, .83), clamp(a, 0., 1.) * full); diffuseColor.rgb *= 1. - .42 * full * clamp(-wall, 0., 1.); diffuseColor.rgb += .26 * full * clamp(wall, 0., 1.); } } }`.replace('BOWL', BOWL.map(v => v.toFixed(1)).join(', ')).replace('RIDGEZ', RIDGE[1].toFixed(4)).replace('RIDGEX', RIDGE[0].toFixed(4)).replace('RIDGE)', RIDGE.map(v => v.toFixed(4)).join(', ') + ')')).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec2 dh = vec2(dFdx(gH), dFdy(gH)) * .16; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dh.x * r1 + dh.y * r2)); }`);
   };
 
