@@ -60,8 +60,8 @@ const ALPS = (() => {
         vec3 bw = vW - vec3(BOWL); float inBowl = 1. - smoothstep(30., 50., length(bw)); stone *= 1. - inBowl;
         diffuseColor.rgb = mix(diffuseColor.rgb, rock * (diffuseColor.rgb + .12), stone * .9);
         // the Kernel mark, trodden into the snow of that bowl: blue in the hollow, a soft bright lip on the side away from the sun
-        if (inBowl > 0.) { vec2 m = vec2(dot(bw, vec3(.819, 0., -.574)), dot(bw, vec3(-.12, .977, -.17))) / 46. + .5; if (all(greaterThan(m, vec2(.02))) && all(lessThan(m, vec2(.98)))) { vec2 l = vec2(-.012, .008); float a = texture2D(uMark, m).r, lip = texture2D(uMark, m + l).r;
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.56, .67, .9), a * .95); diffuseColor.rgb *= 1. - .3 * clamp(a - lip, 0., 1.); diffuseColor.rgb += .16 * clamp(lip - a, 0., 1.); } } }`.replace('BOWL', BOWL.map(v => v.toFixed(1)).join(', ')).replace('RIDGEZ', RIDGE[1].toFixed(4)).replace('RIDGEX', RIDGE[0].toFixed(4)).replace('RIDGE)', RIDGE.map(v => v.toFixed(4)).join(', ') + ')')).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (inBowl > 0.) { vec2 m = vec2(dot(bw, vec3(.819, 0., -.574)), dot(bw, vec3(-.12, .977, -.17))) / 56. + .5; if (all(greaterThan(m, vec2(.02))) && all(lessThan(m, vec2(.98)))) { vec2 l = vec2(-.012, .008); float a = texture2D(uMark, m).r, lip = texture2D(uMark, m + l).r;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.34, .47, .8), a * .95); diffuseColor.rgb *= 1. - .3 * clamp(a - lip, 0., 1.); diffuseColor.rgb += .3 * clamp(lip - a, 0., 1.); } } }`.replace('BOWL', BOWL.map(v => v.toFixed(1)).join(', ')).replace('RIDGEZ', RIDGE[1].toFixed(4)).replace('RIDGEX', RIDGE[0].toFixed(4)).replace('RIDGE)', RIDGE.map(v => v.toFixed(4)).join(', ') + ')')).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); vec2 dh = vec2(dFdx(gH), dFdy(gH)) * .16; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1); normal = normalize(abs(dt) * normal - sign(dt) * (dh.x * r1 + dh.y * r2)); }`);
   };
 
