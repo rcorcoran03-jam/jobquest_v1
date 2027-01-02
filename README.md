@@ -36,6 +36,7 @@ This guide takes about 20 minutes end to end. You'll need free accounts at **Git
 ```
 index.html              ← the entire app (one file)
 functions/api/claude.js ← the proxy that talks to the Anthropic API
+functions/api/notion.js ← optional: reads a Notion roles table
 README.md               ← this guide
 ```
 
@@ -107,6 +108,24 @@ After saving your profile, JobQuest offers GitHub Gist backup so your data survi
 To open JobQuest on another device: visit your URL, go to the Sync tab, and enter the same token + Gist ID. Your data loads right in.
 
 > The token and Gist ID are stored in that browser only and are sent only to `api.github.com`. Your data always saves locally first, so a sync hiccup can never lose it.
+
+---
+
+## Optional — Bring in roles from Notion
+
+If you keep a table of roles in Notion, JobQuest can read it and offer new roles and stage changes on the HQ tab. It only reads, and nothing enters your tracker until you click.
+
+1. In Notion's [developer portal](https://app.notion.com/developers/connections), open **Internal connections** and create one for your workspace. On its **Configuration** tab, leave only **Read content** on and copy the **API token**.
+2. On its **Content access** tab, click **Edit access** and pick the page that holds your roles table.
+3. In your Cloudflare Pages project, go to **Settings → Variables and Secrets** and add these for Production, each as a secret:
+   - `NOTION_TOKEN`: the API token
+   - `NOTION_ROLES_ID`: the link to the roles table
+   - `JQ_ACCESS_CODE`: a long passphrase you make up, 16 characters or more, no spaces
+4. Redeploy, then open JobQuest's **Sync tab → Notion tracker** and enter the access code.
+
+The table needs a `Role` title plus `Company` and `Application status` columns. The statuses JobQuest knows are New, Reviewing, To review, Unreported, Applied, Interview, Offer, Passed and Closed. It also picks up `Posting URL`, `Applied date`, `Follow-up date`, `Date added`, `Location`, `Salary`, `Next action`, `Contact`, `Source` and `Notes` when they exist, and uses the page body as the job description.
+
+> Your site is public, so the access code is what keeps your table private. The Notion token stays on Cloudflare and never reaches the browser.
 
 ---
 

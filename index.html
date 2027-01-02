@@ -137,6 +137,11 @@
 ║          focus streak (🔥 day counter via localStorage), focus score label       ║
 ║          (Getting started → Steady → Strong day 🌟), and a Wellness strip       ║
 ║          (💧 Hydrate glass tracker + progress bar + 🤸 Move micro-tip rotator).║
+║  v1_53_0 From Notion. JobQuest can read a Notion roles table through the     ║
+║          new /api/notion function and offer new finds, missing applications  ║
+║          and stage changes on HQ. Read only, nothing lands in the tracker    ║
+║          until you click, and bulk adds can be undone. Needs three Cloudflare║
+║          variables and an access code entered in Sync. Hidden until set up.  ║
 ║  v1_52_4 Game: the summit opens on one slow pan along the range, past the    ║
 ║          Kernel mark in the snow, which is larger and cut deeper.            ║
 ║  v1_52_3 Game: summit opening back to its first pace, the mark shows before  ║
@@ -786,9 +791,9 @@
 ║    EXAMPLE_APPS / EXAMPLE_CONTACTS ........ sample data for "Load example"    ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 -->
-<meta name="jq-version" content="1.52.4">
-<meta name="jq-base" content="90">
-<meta name="jq-date" content="2027-01-01">
+<meta name="jq-version" content="1.53.0">
+<meta name="jq-base" content="91">
+<meta name="jq-date" content="2027-01-02">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JobQuest 2027 — Job Search OS</title>
 
@@ -1779,7 +1784,7 @@ const EXAMPLE_CONTACTS = [
 ];
 
 // ── VERSION ───────────────────────────────────────────────────────────────────
-const APP_VERSION = '1.52.4';
+const APP_VERSION = '1.53.0';
 
 // ── STATE ─────────────────────────────────────────────────────────────────────
 
@@ -3830,6 +3835,295 @@ function renderScanPanel() {
   </div>`;
 }
 
+// ── FROM NOTION ───────────────────────────────────────────────────────────────
+// Reads a Notion roles table through /api/notion and lines it up against the
+// tracker. Nothing is written until the person clicks, and nothing is ever
+// written back to Notion. The access code is device-only, like the Gist token:
+// it is not part of cloudPayload(), so it never reaches the backup.
+const NOTION_URL = '/api/notion';
+const NOTION_CODE_KEY = 'notion_code';
+const getNotionCode = () => localStorage.getItem(NOTION_CODE_KEY) || '';
+
+async function notionFetch(query = '', code = getNotionCode()) {
+  let resp;
+  try {
+    resp = await fetch(NOTION_URL + query, { headers: { 'x-jobquest-code': code } });
+  } catch(e) {
+    throw new Error('Could not reach /api/notion. It only runs on the deployed Cloudflare Pages site.');
+  }
+  let data = null;
+  try { data = await resp.json(); } catch(e) { /* not our function answering */ }
+  if (!data) throw new Error('/api/notion is not responding. Make sure functions/api/notion.js was deployed, then redeploy.');
+  if (!data.ok) throw new Error(data.error?.message || `Notion read failed (${resp.status}).`);
+  return data;
+}
+
+// Repaints only the panel, so a slow read never wipes a search box mid-typing.
+function paintNotion() {
+  const el = document.getElementById('notion-panel');
+  if (el) el.innerHTML = notionPanelInner();
+}
+
+async function loadNotion() {
+  if (!getNotionCode() || state.notionLoading) return;
+  state.notionLoading = true; state.notionError = ''; paintNotion();
+  try {
+    const d = await notionFetch();
+    state.notionRoles = d.roles || [];
+    state.notionAt = new Date();
+  } catch(e) { state.notionError = e.message; }
+  state.notionLoading = false; paintNotion();
+}
+
+// "Senior PM, Urology (61807)" → role + reqNum. Only a bracket holding a digit
+// and no spaces counts, so "(Remote)" and "(GL 29)" stay in the title.
+function splitReq(title) {
+  const m = String(title || '').trim().match(/^(.*\S)\s*\(([\w./-]*\d[\w./-]*)\)$/);
+  return m ? { role: m[1], reqNum: m[2] } : { role: String(title || '').trim(), reqNum: '' };
+}
+const notionPageKey = u => (String(u || '').split(/[?#]/)[0].replace(/-/g, '').match(/[0-9a-f]{32}$/i) || [''])[0].toLowerCase();
+
+const NOTION_STAGE = { applied:'Applied', interview:'Interview', offer:'Offer', closed:'Ghosted' };
+
+// Pure step: reads the tracker and the Notion rows, changes nothing.
+//   fresh   New / Reviewing in Notion, no card yet
+//   backlog To review / Unreported, no card yet
+//   missing Applied or further in Notion, no card yet
+//   moves   a card exists and Notion is further along
+function notionPlan(roles) {
+  const apps = (state.apps || []).filter(a => a && typeof a === 'object');
+  const byPage = new Map(), byLink = new Map(), byName = new Map(), byLoose = new Map();
+  const push = (m, k, a) => { if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(a); };
+  const nameKey = (co, role) => coRoleKey(co, splitReq(role).role);
+  // Names with every bracketed aside dropped. Only used for rows Notion copied
+  // from JobQuest, where a card is known to exist.
+  const bare = s => String(s || '').replace(/\([^)]*\)/g, ' ');
+  const looseKey = (co, role) => coRoleKey(bare(co), bare(role));
+  apps.forEach(a => {
+    push(byPage, notionPageKey(a.pageUrl), a);
+    [...new Set([a.jobLink, a.jobUrl].map(normUrl))].forEach(k => push(byLink, k, a));
+    push(byName, nameKey(a.company, a.role), a);
+    push(byLoose, looseKey(a.company, a.role), a);
+  });
+  const reqOf = a => String(a.reqNum || splitReq(a.role).reqNum || '').toLowerCase();
+  const plan = { fresh:[], backlog:[], missing:[], moves:[], tracked:0 };
+
+  (roles || []).forEach(r => {
+    const status = String(r.status || '').toLowerCase();
+    if (!r.company || !r.role || status === 'passed') return;
+    const { role, reqNum } = splitReq(r.role);
+    const req = reqNum.toLowerCase();
+    const exact = byPage.get(notionPageKey(r.pageUrl)) || byLink.get(normUrl(r.url));
+    // Same company and title. Two different req numbers or links mean it may be
+    // a second opening, so it is shown with a note instead of being hidden.
+    const named = byName.get(nameKey(r.company, r.role))
+      || (/jobquest/i.test(r.source || '') && byLoose.get(looseKey(r.company, r.role))) || [];
+    const sure = exact || named.filter(a => {
+      if (req && reqOf(a)) return req === reqOf(a);
+      const links = [a.jobLink, a.jobUrl].map(normUrl).filter(Boolean);
+      return !(r.url && links.length);
+    });
+    const item = { r, role, reqNum };
+    const to = NOTION_STAGE[status];
+
+    if (sure.length) {
+      plan.tracked++;
+      // Several cards with one name: no way to tell which one moved.
+      if (!to || sure.length > 1) return;
+      const a = sure[0];
+      // Notion has one Interview status for three JobQuest stages.
+      if (to === 'Interview' && ['Phone Screen','Final Round'].includes(a.stage)) return;
+      if (a.stage === to || WK_SETBACK.includes(a.stage) || stageRegresses(a.stage, to)) return;
+      plan.moves.push({ ...item, app: a, to });
+      return;
+    }
+    if (status === 'closed') return;
+    if (named.length) item.check = `You have a card with this name already (${named[0].stage}). This may be a different opening.`;
+    else if (to && /jobquest/i.test(r.source || '')) item.check = 'Notion got this one from JobQuest, so its card may sit under a slightly different name.';
+    if (to) plan.missing.push({ ...item, to });
+    else if (status === 'to review' || status === 'unreported') plan.backlog.push(item);
+    else plan.fresh.push(item);
+  });
+
+  const order = x => Number(x.r.order) || 999;
+  const added = x => wkDateOnly(x.r.dateAdded) || String(x.r.createdAt || '').slice(0, 10);
+  [plan.fresh, plan.backlog].forEach(l => l.sort((a, b) => added(b).localeCompare(added(a)) || order(a) - order(b)));
+  return plan;
+}
+
+function notionToApp(item, jdText) {
+  const { r, role, reqNum } = item;
+  const now = new Date().toISOString(), today = localISODate();
+  const clean = s => String(s || '').replace(/\\\$/g, '$').trim();
+  const url = /^https?:\/\//i.test(r.url || '') ? r.url : '';
+  const notes = [clean(r.assessment) && `Notion fit: ${clean(r.assessment)}`, clean(r.linkCheck) && `Link: ${clean(r.linkCheck)}`, clean(r.notes)];
+  return {
+    id: nextAppId(), company: clean(r.company), role: clean(role), reqNum,
+    salary: clean(r.salary), location: clean(r.location),
+    // Notion's read is in words. Fit stays blank so it is never mistaken for
+    // an analyzer score.
+    fit: '', fitSource: '',
+    keyReqs: clean(r.why), gaps: clean(r.gap), notes: notes.filter(Boolean).join('\n'),
+    nextStep: clean(r.nextAction), nextDate: wkDateOnly(r.followUp), contact: clean(r.contact),
+    source: 'Notion', jdText: bdTrimJd(jdText || ''), jobUrl: url, jobLink: url, pageUrl: r.pageUrl || '',
+    stage: item.to || 'Saved',
+    priority: /^strong\b/i.test(clean(r.assessment)) ? 'High' : 'Medium',
+    date: wkDateOnly(r.appliedDate),
+    savedAt: wkDateOnly(r.dateAdded) || wkDateOnly(r.appliedDate) || wkDateOnly(r.createdAt),
+    actLog: [{ date: today, note: 'Added from Notion' }],
+    updatedAt: now,
+  };
+}
+
+const notionFind = id => {
+  const p = notionPlan(state.notionRoles);
+  return [...p.fresh, ...p.backlog, ...p.missing].find(x => x.r.id === id);
+};
+const notionAllNew = p => [...p.fresh, ...p.missing].filter(x => !x.check);
+
+async function notionAdd(items, label) {
+  if (!items.length || state.notionBusy) return;
+  state.notionBusy = true; paintNotion();
+  // Job descriptions sit in the page body. Read three at a time, which stays
+  // inside Notion's rate limit. A failed read never blocks the card.
+  const jd = new Map(); let failed = 0;
+  const queue = items.filter(x => !x.to);
+  await Promise.all([0,1,2].map(async () => {
+    for (let x; (x = queue.shift());) {
+      try { jd.set(x.r.id, (await notionFetch(`?page=${encodeURIComponent(x.r.id)}`)).text); }
+      catch(e) { failed++; }
+    }
+  }));
+  state.notionBusy = false;
+  // The tracker may have changed while that ran, so plan again before writing.
+  const p = notionPlan(state.notionRoles);
+  const still = new Set([...p.fresh, ...p.backlog, ...p.missing].map(x => x.r.id));
+  const ready = items.filter(x => still.has(x.r.id));
+  if (!ready.length || (ready.length > 1 && !snapshotApps(label))) { paintNotion(); return; }
+  state.apps.push(...ready.map(x => notionToApp(x, jd.get(x.r.id))));
+  save(); render(state.tab);
+  showToast(`${ready.length === 1 ? `${ready[0].r.company} · ${ready[0].role}` : `${ready.length} roles`} → tracker ✓${failed ? ` (${failed} without a job description)` : ''}`);
+}
+function notionAddOne(id) { const x = notionFind(id); if (x) return notionAdd([x], 'Add from Notion'); }
+function notionAddAll() { return notionAdd(notionAllNew(notionPlan(state.notionRoles)), 'Add roles from Notion'); }
+
+function notionMove(id) {
+  const moves = notionPlan(state.notionRoles).moves.filter(m => !id || m.r.id === id);
+  if (!moves.length || (moves.length > 1 && !snapshotApps('Stage changes from Notion'))) return;
+  const now = new Date().toISOString(), today = localISODate();
+  const byId = new Map(moves.map(m => [m.app, m]));
+  state.apps = state.apps.map(a => {
+    const m = byId.get(a);
+    if (!m) return a;
+    return { ...a, stage: m.to, date: a.date || wkDateOnly(m.r.appliedDate), updatedAt: now,
+      actLog: [...(a.actLog || []), { date: today, note: `Stage → ${m.to} (Notion)` }] };
+  });
+  save(); render(state.tab);
+  showToast(`${moves.length} card${moves.length === 1 ? '' : 's'} updated ✓`);
+}
+
+function renderNotionPanel() {
+  if (!getNotionCode() || isDemo()) return '';
+  return `<div id="notion-panel">${notionPanelInner()}</div>`;
+}
+
+function notionPanelInner() {
+  const busy = state.notionLoading || state.notionBusy;
+  const wrap = (body, col = 'var(--sky-blue)') => `
+  <div class="card" style="margin-bottom:14px;border-left:3px solid ${col}">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+      <div style="min-width:0">
+        <span style="font-size:13px;font-weight:500;color:var(--tx)">📥 From Notion</span>
+        ${state.notionAt ? `<span style="font-size:11px;color:var(--muted);margin-left:8px">Read at ${esc(state.notionAt.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}))}</span>` : ''}
+      </div>
+      <button onclick="loadNotion()" ${busy ? 'disabled' : ''} style="font-size:11px;color:var(--sky-blue);border-color:var(--sky-blue-mid);background:var(--sky-blue-pale);font-weight:600;flex-shrink:0">${state.notionLoading ? 'Reading…' : state.notionBusy ? 'Adding…' : '⟳ Refresh'}</button>
+    </div>${body}
+  </div>`;
+  const line = t => `<div style="font-size:11.5px;color:var(--faint);line-height:1.6">${t}</div>`;
+  if (state.notionError) return wrap(`<div style="font-size:11.5px;color:var(--red);line-height:1.6">${esc(state.notionError)}</div>`, 'var(--red)');
+  if (!state.notionRoles) return wrap(line(state.notionLoading ? 'Reading your Notion tracker…' : 'Refresh to read your Notion tracker.'));
+
+  const p = notionPlan(state.notionRoles);
+  const row = (x, action, sub) => `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:9px;padding:7px 9px;border-radius:6px;border:1px solid var(--brd);margin-bottom:5px;flex-wrap:wrap">
+      <div style="flex:1;min-width:180px">
+        <div style="font-size:12px;font-weight:600;color:var(--tx)">${esc(x.r.company)}</div>
+        <div style="font-size:11.5px;color:var(--muted)">${esc(x.role)}</div>
+        ${sub ? `<div style="font-size:10.5px;color:var(--faint);margin-top:2px;line-height:1.5">${esc(sub.replace(/\\\$/g, '$'))}</div>` : ''}
+        ${x.check ? `<div style="font-size:10.5px;color:var(--amber);margin-top:2px;line-height:1.5">${esc(x.check)}</div>` : ''}
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-shrink:0">
+        ${/^https?:\/\//i.test(x.r.url || '') ? `<a href="${esc(x.r.url)}" target="_blank" rel="noopener" style="font-size:10.5px;color:var(--sky-blue)">Open</a>` : ''}
+        ${/^https:\/\//i.test(x.r.pageUrl || '') ? `<a href="${esc(x.r.pageUrl)}" target="_blank" rel="noopener" style="font-size:10.5px;color:var(--sky-blue)">Notion</a>` : ''}
+        ${action}
+      </div>
+    </div>`;
+  const addBtn = x => `<button onclick="notionAddOne('${esc(x.r.id)}')" ${busy ? 'disabled' : ''} style="font-size:10.5px">+ Add</button>`;
+  const detail = x => [x.to && `${x.to}${x.r.appliedDate ? ` ${x.r.appliedDate}` : ''}`, x.r.location, x.r.salary, x.r.assessment].filter(Boolean).join(' · ');
+  const group = (title, list, html, btn = '') => !list.length ? '' : `
+    <div style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px">
+        <span style="font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--sky-blue);font-weight:600">${title} · ${list.length}</span>${btn}
+      </div>${html}
+    </div>`;
+  const all = notionAllNew(p).length;
+  const open = !!state.notionBacklog;
+
+  return wrap(`
+    ${line(p.fresh.length || p.moves.length || p.missing.length
+      ? `${p.tracked} already in your tracker. Nothing is added or changed until you click. Mark a role Passed in Notion to drop it from this list.`
+      : `You're up to date: ${p.tracked} role${p.tracked === 1 ? '' : 's'} already in your tracker and nothing new.`)}
+    ${all > 1 ? `<button onclick="notionAddAll()" ${busy ? 'disabled' : ''} style="margin-top:9px;font-size:11.5px;font-weight:600;color:var(--sky-blue);border-color:var(--sky-blue-mid);background:var(--sky-blue-pale)">+ Add all ${all}</button>` : ''}
+    ${group('New finds', p.fresh, p.fresh.slice(0, state.notionMore ? undefined : 6).map(x => row(x, addBtn(x), detail(x))).join(''),
+      p.fresh.length > 6 ? `<button onclick="state.notionMore=${!state.notionMore};paintNotion()" style="font-size:10.5px">${state.notionMore ? 'Show fewer' : `Show all ${p.fresh.length}`}</button>` : '')}
+    ${group('Further along in Notion', p.moves, p.moves.map(m => row(m, `<button onclick="notionMove('${esc(m.r.id)}')" style="font-size:10.5px">Update</button>`, `${m.app.stage} → ${m.to}${m.to === 'Ghosted' ? ' (closed in Notion)' : ''}`)).join(''),
+      p.moves.length > 1 ? `<button onclick="notionMove()" style="font-size:10.5px">Update all</button>` : '')}
+    ${group('Applied, no card here', p.missing, p.missing.map(x => row(x, addBtn(x), detail(x))).join(''))}
+    ${group('Older, still to review', p.backlog, open ? p.backlog.map(x => row(x, addBtn(x), detail(x))).join('') : '',
+      `<button onclick="state.notionBacklog=${!open};paintNotion()" style="font-size:10.5px">${open ? 'Hide' : 'Show'}</button>`)}`);
+}
+
+// ── Sync tab card ──
+async function connectNotion() {
+  const code = (document.getElementById('notion-code')?.value || '').trim();
+  const msg = document.getElementById('notion-msg');
+  if (!code) { if (msg) msg.textContent = 'Enter your access code first.'; return; }
+  if (!/^[\x21-\x7e]+$/.test(code)) { if (msg) msg.textContent = 'Use letters, numbers and symbols only, with no spaces.'; return; }
+  if (msg) msg.textContent = 'Checking…';
+  try {
+    const d = await notionFetch('', code);
+    localStorage.setItem(NOTION_CODE_KEY, code);
+    state.notionRoles = d.roles || []; state.notionAt = new Date(); state.notionError = '';
+    render('sync'); showToast(`Connected: ${state.notionRoles.length} roles in Notion ✓`);
+  } catch(e) { if (msg) msg.textContent = e.message; }
+}
+function disconnectNotion() {
+  localStorage.removeItem(NOTION_CODE_KEY);
+  state.notionRoles = null; state.notionAt = null; state.notionError = '';
+  render('sync');
+}
+function renderNotionSettings() {
+  const on = !!getNotionCode();
+  return `
+    <div class="card" style="margin-bottom:16px;border-color:var(--sky-blue-mid);border-left:3px solid var(--sky-blue)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:10px;flex-wrap:wrap">
+        <div style="font-size:13px;font-weight:500;color:var(--tx)">📥 Notion tracker</div>
+        ${on ? `<div class="row" style="gap:6px">${badge('connected', 'green')}<button class="danger" onclick="disconnectNotion()" style="font-size:11px">Disconnect</button></div>` : `<span style="font-size:11px;color:var(--muted)">Optional</span>`}
+      </div>
+      <p style="font-size:12px;color:var(--muted);line-height:1.6;margin:0">
+        ${on ? 'New roles and stage changes from your Notion table show up on the HQ tab, in the From Notion panel. JobQuest only reads Notion and never writes to it.'
+             : 'Keep a roles table in Notion? JobQuest can read it and offer new roles and stage changes on the HQ tab. Set it up in Cloudflare first (see the README), then enter the access code you chose.'}
+      </p>
+      ${on ? '' : `
+      <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+        <input type="password" id="notion-code" aria-label="Notion access code" autocomplete="off" placeholder="Access code" style="flex:1;min-width:180px;font-size:12px">
+        <button onclick="connectNotion()" style="font-size:12px;color:var(--sky-blue);border-color:var(--sky-blue-mid);background:var(--sky-blue-pale);font-weight:600">Connect</button>
+      </div>
+      <div id="notion-msg" role="status" style="font-size:11.5px;color:var(--amber);line-height:1.6;margin-top:6px"></div>
+      <div style="font-size:11px;color:var(--faint);line-height:1.6">The code stays in this browser and only goes to your own site.</div>`}
+    </div>`;
+}
+
 function renderBoardSearch() {
   const prof = getProfile() || {};
   const anySlugs = [prof.ghSlugs, prof.leverSlugs, prof.ashbySlugs].some(s => (s||'').trim());
@@ -3975,7 +4269,7 @@ function renderBoard(el) {
   const moreBoardBtns = TARGET_CAREER_PAGES.map(b =>
     `<button onclick="window.open('${esc(b.url)}','_blank')" style="font-size:11px">${esc(b.name)} ↗</button>`).join('');
 
-  el.innerHTML = setupBanner() + renderHQHero() + renderCadence() + renderWeekly() + renderNegativeSpace() + renderScanPanel() + renderBoardSearch() + `
+  el.innerHTML = setupBanner() + renderHQHero() + renderCadence() + renderWeekly() + renderNegativeSpace() + renderNotionPanel() + renderScanPanel() + renderBoardSearch() + `
 
     <!-- ── Board Launcher section ── -->
     <div style="display:flex;align-items:center;gap:12px;margin:24px 0 16px">
@@ -9667,6 +9961,8 @@ function renderSync(el) {
       </p>
     </div>
 
+    ${renderNotionSettings()}
+
     ${renderBoardSlugs()}
 
     ${renderBoardSettings()}
@@ -10381,6 +10677,7 @@ async function initApp() {
   if(state.referrals) state.referrals.forEach(r=>{ if(REL_MIGRATE[r.rel]) r.rel=REL_MIGRATE[r.rel]; });
 
   render('board');
+  if (!isDemo()) loadNotion();
 }
 
 // ── SETUP WIZARD ──────────────────────────────────────────────────────────────
