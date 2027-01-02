@@ -15,6 +15,7 @@ Repo layout:
 ```
 index.html              ← the entire app — the ONLY file you edit for features
 functions/api/claude.js ← server-side proxy; Cloudflare turns this into the /api/claude endpoint
+functions/api/notion.js ← optional, read only: a Notion roles table for the From Notion panel (access code required)
 game/                   ← JobQuest - The Game, a separate three.js page served at /game/
 splash/                 ← pictures for the welcome (splash) screen
 README.md               ← public setup guide (Starter Edition framing)
