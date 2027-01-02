@@ -23,11 +23,11 @@ const TRAILS = (() => {
   const DRIFT = lazy(() => new T.MeshStandardMaterial({ color: '#f4f7ff', roughness: .95 }));
   function board(H) {
     const g = new T.Group(), oak = '#5f3d26', P = [[bx(7.4, 5.5, .34, 0, 4.7, -.2), '#7c5232'], [bx(8.6, .42, .7, 0, 7.7, -.1), oak], [bx(8.8, .42, 1, 0, 8.08, -.1), '#f8faff'], [bx(7.8, .34, .6, 0, 1.85, -.1), oak]]; for (const q of [-1, 1]) P.push([cy(.3, .36, 13, q * 4.05, 2.1, -.1), oak], [bl(.42, q * 4.05, 8.62, -.1, 1.1, .55, 1.1), '#f8faff']);
-    g.add(solid(P)); at(face(7.2, 5.3, carved()), 0, 4.72, 0, g); return stand(g, H, 59, -12, [96, 0], 1, 4.05);
+    g.add(solid(P)); at(face(7.2, 5.3, carved()), 0, 4.72, 0, g); return stand(g, H, 59, -12, [96, 0], .72, 4.05);
   }
   function warning(H) {
     const g = new T.Group(), P = [[bx(4.9, 3.9, .22, 0, 4.7, -.14), '#2a2320'], [bx(5.1, .3, .7, 0, 6.78, -.1), '#f8faff']]; for (const q of [-1, 1]) P.push([cy(.17, .2, 9.4, q * 1.9, 1.6, -.3), '#5f3d26']); g.add(solid(P));
-    at(face(4.7, 3.7, paint(768, 604, (c, w, h) => { c.fillStyle = '#f7f4ec'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e0632e'; c.lineWidth = 22; c.strokeRect(20, 20, w - 40, h - 40); c.fillStyle = '#101216'; for (const q of [-1, 1]) { c.save(); c.translate(w / 2 + q * 118, 208); c.rotate(Math.PI / 4); c.fillRect(-88, -88, 176, 176); c.restore(); } c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '400 92px "DM Serif Display",serif'; c.fillText('The Stretch Role', w / 2, 404); c.font = '800 50px "Nunito Sans",sans-serif'; c.fillStyle = '#b8431a'; c.fillText('EXPERTS ONLY  \u279C', w / 2, 505); })), 0, 4.7, 0, g); return stand(g, H, 71, 11.5, [100, 0], .9, 1.9);
+    at(face(4.7, 3.7, paint(768, 604, (c, w, h) => { c.fillStyle = '#f7f4ec'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e0632e'; c.lineWidth = 22; c.strokeRect(20, 20, w - 40, h - 40); c.fillStyle = '#101216'; for (const q of [-1, 1]) { c.save(); c.translate(w / 2 + q * 118, 208); c.rotate(Math.PI / 4); c.fillRect(-88, -88, 176, 176); c.restore(); } c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '400 92px "DM Serif Display",serif'; c.fillText('The Stretch Role', w / 2, 404); c.font = '800 50px "Nunito Sans",sans-serif'; c.fillStyle = '#b8431a'; c.fillText('EXPERTS ONLY  \u279C', w / 2, 505); })), 0, 4.7, 0, g); return stand(g, H, 71, 11.5, [100, 0], .58, 1.9);
   }
   // where people have been down it already: pairs of lines, cut in turns
   function tracks(H) {

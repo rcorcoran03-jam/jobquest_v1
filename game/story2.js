@@ -85,13 +85,14 @@ CH[3] = (() => {
   async function arrive() {
     const [gx, gz] = ALPS.GULLY, on = (d, o, h) => { const w = o - Math.sin(d * .06) * 5, x = gx * d + gz * w, z = gz * d - gx * w; return V3(x, H1(x, z) + h, z); }, y0 = POLES[1], up = cam.aspect < 1, w = up ? 1.1 : 0; // a tall screen stands squarer to the poles
     const fly = (s, P, L, fov, to = fov, soft = .4) => { const a = new T.CatmullRomCurve3(P, false, 'centripetal'), b = new T.CatmullRomCurve3(L, false, 'centripetal'); return tween(s, q => { const e = STILL ? 1 : q * q * (3 - 2 * q) * (1 - soft) + q * soft, p = a.getPoint(e), l = b.getPoint(e); look(p.x, p.y, p.z, l.x, l.y, l.z, { cut: true, exact: 1, fov: lerp(fov, to, e) + (up ? 12 : 0) }); }); };
-    hero.show = false; wayIn.visible = true; for (const g of traffic) g.visible = false; banner('Chapter four', 'The AI mountaintop');
-    // first the far bowl with the mark trodden in it, close enough to read and nearly still; then round to the summit
+    hero.show = false; wayIn.visible = true; for (const g of traffic) g.visible = false;
+    // first the far bowl with the mark trodden in it, close and with nothing written over it; then round to the summit, and the title comes with it
     const M = (x, y) => V3(-81 + x * .8, 26 + y, -11 - x * .6), held = V3(17, 60, 135), mark = up ? M(0, 13) : M(14, 2);
-    await fly(3.8, [V3(12, 62, 139), held], [up ? M(-3, 13) : M(10, 2), mark], 25, 23, 1);
-    await fly(4.4, [held, V3(35, 40, 112), V3(48, 20, 86)], [mark, up ? V3(-24, 8, -45) : V3(-26, 12, -40), up ? V3(34, 9, -50) : V3(0, 9, -30)], 23, 44, 0);
-    // up the gully at speed, eyes on the way ahead: the powder runs, the sign and the chute all go by at the sides
-    await fly(4.4, [on(118, 1, 6), on(104, 2, 6), on(90, 2.5, 6), on(76, 2, 6.5), on(62, 1, 8), on(48, 0, 10), on(38, 0, 8)], [on(84, -2, 7), on(72, -2.5, 7), on(60, -2, 8), on(48, -1, 9), on(36, 0, 9), on(22, 0, 8), V3(3, 3, -10)], up ? 66 : 58); wayIn.visible = false; for (const g of traffic) g.visible = true;
+    await fly(1.8, [V3(14, 62, 139), held], [up ? M(-3, 13) : M(10, 2), mark], 25, 23, 1);
+    banner('Chapter four', 'The AI mountaintop');
+    await fly(3, [held, V3(35, 40, 112), V3(48, 20, 86)], [mark, up ? V3(-24, 8, -45) : V3(-26, 12, -40), up ? V3(34, 9, -50) : V3(0, 9, -30)], 23, 44, .1);
+    // up the gully without hurry, eyes on the way ahead: the powder runs, the sign and the chute all go by at the sides
+    await fly(7.6, [on(118, 1, 6), on(104, 2, 6), on(90, 2.5, 6), on(76, 2, 6.5), on(62, 1, 8), on(48, 0, 10), on(38, 0, 8)], [on(84, -2, 7), on(72, -2.5, 7), on(60, -2, 8), on(48, -1, 9), on(36, 0, 9), on(22, 0, 8), V3(3, 3, -10)], up ? 66 : 58); wayIn.visible = false; for (const g of traffic) g.visible = true;
     await fly(4.6, [V3(4.3 + w, y0 + 1.1, 21.6), V3(4.2 + w, y0 + 1.9, 21.6), V3(3.6, y0 + 4.6, 23), V3(3, y0 + 7.4, 24.5)], [V3(5.2, y0 + 1.9, 0), V3(4.8, y0 + 2.2, 0), V3(5, y0 + 3.2, -10), V3(6, y0 + 4, -20)], 48); hero.show = true;
   }
   function gain(x, z, y = 1.4) { got++; S.chips++; SOUND.play('chip'); spray(x, G.H(x, z) + y, z, ['#48f0ff', '#fff'], 22, 4); tally(); if (got === OUT) openCircle(); }
